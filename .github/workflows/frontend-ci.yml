@@ -3,9 +3,9 @@ name: Frontend CI
 on:
   push:
     branches: [main]
-    paths: ["frontend/**"]
   pull_request:
-    paths: ["frontend/**"]
+    branches: [main]
+  workflow_dispatch:
 
 jobs:
   react-qa:

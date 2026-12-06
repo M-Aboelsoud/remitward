@@ -3,9 +3,9 @@ name: Backend CI
 on:
   push:
     branches: [main]
-    paths: ["backend/**"]
   pull_request:
-    paths: ["backend/**"]
+    branches: [main]
+  workflow_dispatch:
 
 jobs:
   laravel-qa:
