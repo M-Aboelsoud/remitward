@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domains\Organizations\Models;
+
+use App\Domains\Audit\Models\AuditLog;
+use App\Domains\Billing\Models\OrganizationEntitlementOverride;
+use App\Domains\Billing\Models\Subscription;
+use App\Models\User;
+use App\Support\Enums\OnboardingStep;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+class Organization extends Model
+{
+    /**
+     * @var list<string>
+     */
+    protected $fillable = [
+        'name',
+        'slug',
+        'business_type',
+        'country',
+        'timezone',
+        'default_currency',
+        'onboarding_step',
+        'onboarding_completed_at',
+        'has_sample_data',
+        'sender_name',
+        'reply_to_email',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'onboarding_step' => OnboardingStep::class,
+            'onboarding_completed_at' => 'datetime',
+            'has_sample_data' => 'boolean',
+        ];
+    }
+
+    /**
+     * @return BelongsToMany<User, $this, OrganizationMembership>
+     */
+    public function users(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'organization_user')
+            ->using(OrganizationMembership::class)
+            ->withPivot(['id', 'role', 'joined_at'])
+            ->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<OrganizationInvitation, $this>
+     */
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(OrganizationInvitation::class);
+    }
+
+    /**
+     * @return HasOne<Subscription, $this>
+     */
+    public function activeSubscription(): HasOne
+    {
+        return $this->hasOne(Subscription::class)->latestOfMany();
+    }
+
+    /**
+     * @return HasMany<OrganizationEntitlementOverride, $this>
+     */
+    public function entitlementOverrides(): HasMany
+    {
+        return $this->hasMany(OrganizationEntitlementOverride::class);
+    }
+
+    /**
+     * @return HasMany<AuditLog, $this>
+     */
+    public function auditLogs(): HasMany
+    {
+        return $this->hasMany(AuditLog::class);
+    }
+}
