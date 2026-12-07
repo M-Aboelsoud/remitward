@@ -6,6 +6,7 @@ namespace App\Domains\Organizations\Models;
 
 use App\Models\User;
 use App\Support\Enums\OrganizationRole;
+use App\Support\Tenancy\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -22,6 +23,8 @@ use Illuminate\Support\Carbon;
  */
 class OrganizationInvitation extends Model
 {
+    use BelongsToOrganization;
+
     /**
      * @var list<string>
      */

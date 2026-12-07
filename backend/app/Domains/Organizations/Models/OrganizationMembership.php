@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domains\Organizations\Models;
 
+use App\Models\User;
 use App\Support\Enums\OrganizationRole;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Support\Carbon;
 
@@ -30,5 +32,21 @@ class OrganizationMembership extends Pivot
             'role' => OrganizationRole::class,
             'joined_at' => 'datetime',
         ];
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<Organization, $this>
+     */
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class);
     }
 }

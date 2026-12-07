@@ -8,7 +8,18 @@ use App\Domains\Organizations\Models\Organization;
 use App\Support\Enums\SubscriptionStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property int $organization_id
+ * @property int $plan_id
+ * @property SubscriptionStatus $status
+ * @property string $billing_period
+ * @property string $provider
+ * @property string|null $external_subscription_id
+ * @property Carbon|null $current_period_end
+ */
 class Subscription extends Model
 {
     /**

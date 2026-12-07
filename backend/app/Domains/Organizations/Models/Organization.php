@@ -13,7 +13,22 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $slug
+ * @property string|null $business_type
+ * @property string|null $country
+ * @property string $timezone
+ * @property string $default_currency
+ * @property OnboardingStep $onboarding_step
+ * @property Carbon|null $onboarding_completed_at
+ * @property bool $has_sample_data
+ * @property string|null $sender_name
+ * @property string|null $reply_to_email
+ */
 class Organization extends Model
 {
     /**
