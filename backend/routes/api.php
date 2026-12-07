@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BillingController;
+use App\Http\Controllers\Api\V1\OnboardingController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\TeamController;
 use App\Support\Enums\Permission;
@@ -32,6 +33,12 @@ Route::prefix('v1')->group(function (): void {
 
         Route::get('/billing/entitlements', [BillingController::class, 'entitlements'])
             ->middleware('permission:'.Permission::DashboardView->value);
+
+        Route::get('/onboarding/state', [OnboardingController::class, 'state'])
+            ->middleware('permission:'.Permission::DashboardView->value);
+
+        Route::patch('/onboarding/step', [OnboardingController::class, 'updateStep'])
+            ->middleware('permission:'.Permission::OrgSettingsWrite->value);
 
         Route::get('/team', [TeamController::class, 'index'])
             ->middleware('permission:'.Permission::TeamManage->value);
