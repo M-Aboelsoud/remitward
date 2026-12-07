@@ -7,6 +7,7 @@ namespace App\Domains\Audit\Models;
 use App\Domains\Organizations\Models\Organization;
 use App\Models\User;
 use App\Support\Enums\AuditActorType;
+use App\Support\Tenancy\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -17,6 +18,8 @@ use LogicException;
  */
 class AuditLog extends Model
 {
+    use BelongsToOrganization;
+
     public const UPDATED_AT = null;
 
     /**

@@ -7,6 +7,15 @@ namespace App\Domains\Billing\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property int $id
+ * @property string $code
+ * @property string $name
+ * @property int $monthly_price_cents
+ * @property string $currency
+ * @property bool $is_public
+ * @property array<string, mixed> $entitlements_json
+ */
 class Plan extends Model
 {
     /**
