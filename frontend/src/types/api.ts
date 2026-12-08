@@ -116,3 +116,161 @@ export interface TeamResponse {
   members: TeamMember[];
   invitations: TeamInvitation[];
 }
+
+export type InvoiceStatus =
+  | 'draft'
+  | 'open'
+  | 'partially_paid'
+  | 'paid'
+  | 'overdue'
+  | 'disputed'
+  | 'cancelled'
+  | 'written_off';
+
+export interface PaginationMeta {
+  current_page: number;
+  last_page: number;
+  per_page: number;
+  total: number;
+}
+
+export interface AgingBucket {
+  key: string;
+  label: string;
+  count: number;
+  amount: string;
+  share_percent: number;
+}
+
+export interface TopOverdueInvoice {
+  id: number;
+  invoice_number: string;
+  customer_id: number;
+  customer_name: string;
+  collections_paused: boolean;
+  currency: string;
+  outstanding_amount: string;
+  due_date: string;
+  days_overdue: number;
+  status: InvoiceStatus;
+}
+
+export interface RecentAuditItem {
+  id: number;
+  action: string;
+  entity_type: string;
+  entity_id: number | null;
+  actor_name: string;
+  created_at: string | null;
+}
+
+export interface DashboardSummaryResponse {
+  currency: string;
+  timezone: string;
+  as_of_date: string;
+  kpis: {
+    total_outstanding: string;
+    total_overdue: string;
+    collected_this_month: string;
+    open_invoice_count: number;
+    overdue_invoice_count: number;
+    disputed_invoice_count: number;
+    active_customer_count: number;
+  };
+  currency_breakdown: { currency: string; outstanding_amount: string }[];
+  aging_buckets: AgingBucket[];
+  top_overdue_invoices: TopOverdueInvoice[];
+  recent_activity: RecentAuditItem[];
+}
+
+export interface CustomerListItem {
+  id: number;
+  company_name: string;
+  contact_name: string | null;
+  email: string | null;
+  phone: string | null;
+  currency: string;
+  payment_terms_days: number;
+  collections_paused: boolean;
+  pause_reason: string | null;
+  open_invoices_count: number;
+  overdue_invoices_count: number;
+  outstanding_balance: string;
+}
+
+export interface CustomerDetail {
+  id: number;
+  company_name: string;
+  contact_name: string | null;
+  email: string | null;
+  phone: string | null;
+  billing_address: string | null;
+  currency: string;
+  payment_terms_days: number;
+  collections_paused: boolean;
+  pause_reason: string | null;
+  notes: string | null;
+  outstanding_balance?: string;
+}
+
+export interface CustomerInvoiceRow {
+  id: number;
+  invoice_number: string;
+  issue_date: string;
+  due_date: string;
+  currency: string;
+  total_amount: string;
+  paid_amount: string;
+  outstanding_amount: string;
+  status: InvoiceStatus;
+  days_overdue: number;
+}
+
+export interface CustomerShowResponse {
+  customer: CustomerDetail;
+  invoices: CustomerInvoiceRow[];
+}
+
+export interface InvoiceItem {
+  id: number;
+  customer_id: number;
+  customer: {
+    id: number;
+    company_name: string;
+    email: string | null;
+    collections_paused: boolean;
+  } | null;
+  invoice_number: string;
+  external_reference: string | null;
+  issue_date: string;
+  due_date: string;
+  currency: string;
+  total_amount: string;
+  paid_amount: string;
+  outstanding_amount: string;
+  status: InvoiceStatus;
+  days_overdue: number;
+  collections_paused_until: string | null;
+  description: string | null;
+  source: string;
+}
+
+export interface PaymentLedgerItem {
+  id: number;
+  entry_type: 'payment' | 'reversal' | 'adjustment';
+  reversed_payment_id: number | null;
+  is_reversed: boolean;
+  amount: string;
+  currency: string;
+  payment_date: string;
+  reference: string | null;
+  source: string;
+  notes: string | null;
+  recorded_by: string;
+  created_at: string;
+}
+
+export interface InvoiceShowResponse {
+  invoice: InvoiceItem;
+  payments: PaymentLedgerItem[];
+}

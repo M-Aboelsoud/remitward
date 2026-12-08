@@ -10,6 +10,8 @@ import { OnboardingPage } from './features/onboarding/OnboardingPage';
 import { TeamSettingsPage } from './features/team/TeamSettingsPage';
 import { BillingPage } from './features/billing/BillingPage';
 import { MilestonePlaceholderPage } from './features/common/MilestonePlaceholderPage';
+import { CustomersPage } from './features/customers/CustomersPage';
+import { InvoicesPage } from './features/invoices/InvoicesPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -37,26 +39,8 @@ export function App() {
                 <Route path="/onboarding" element={<OnboardingPage />} />
                 <Route path="/team" element={<TeamSettingsPage />} />
                 <Route path="/billing" element={<BillingPage />} />
-                <Route
-                  path="/invoices"
-                  element={
-                    <MilestonePlaceholderPage
-                      title="Invoices & Append-Only Payment Ledger"
-                      milestone="Milestone 2 (PR #4 & PR #5)"
-                      description="Deterministic DECIMAL(19,4) balance tracking, partial payments, ledger reversals, aging buckets, and atomic CSV imports."
-                    />
-                  }
-                />
-                <Route
-                  path="/customers"
-                  element={
-                    <MilestonePlaceholderPage
-                      title="Customer Directory & Collection Controls"
-                      milestone="Milestone 2 (PR #4)"
-                      description="Consolidated B2B debtor timelines, payment terms, communication logs, and instant collection pause switches."
-                    />
-                  }
-                />
+                <Route path="/invoices" element={<InvoicesPage />} />
+                <Route path="/customers" element={<CustomersPage />} />
                 <Route
                   path="/queue"
                   element={
