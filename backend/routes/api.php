@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BillingController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\ImportController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\OnboardingController;
 use App\Http\Controllers\Api\V1\OrganizationController;
@@ -86,5 +87,23 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('permission:'.Permission::PaymentsRecord->value);
         Route::post('/payments/{paymentId}/reverse', [InvoiceController::class, 'reversePayment'])
             ->middleware('permission:'.Permission::PaymentsReverse->value);
+
+        // Sample Workspace Sandbox
+        Route::post('/onboarding/sample-data', [OnboardingController::class, 'loadSampleData'])
+            ->middleware('permission:'.Permission::OrgSettingsWrite->value);
+        Route::delete('/onboarding/sample-data', [OnboardingController::class, 'clearSampleData'])
+            ->middleware('permission:'.Permission::OrgSettingsWrite->value);
+
+        // Smart CSV Invoice Importer
+        Route::get('/imports', [ImportController::class, 'index'])
+            ->middleware('permission:'.Permission::InvoicesImport->value);
+        Route::post('/imports/upload', [ImportController::class, 'upload'])
+            ->middleware('permission:'.Permission::InvoicesImport->value);
+        Route::post('/imports/{batchId}/preview', [ImportController::class, 'preview'])
+            ->middleware('permission:'.Permission::InvoicesImport->value);
+        Route::post('/imports/{batchId}/commit', [ImportController::class, 'commit'])
+            ->middleware('permission:'.Permission::InvoicesImport->value);
+        Route::post('/imports/{batchId}/revert', [ImportController::class, 'revert'])
+            ->middleware('permission:'.Permission::InvoicesImport->value);
     });
 });

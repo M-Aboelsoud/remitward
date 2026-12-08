@@ -12,6 +12,7 @@ import { BillingPage } from './features/billing/BillingPage';
 import { MilestonePlaceholderPage } from './features/common/MilestonePlaceholderPage';
 import { CustomersPage } from './features/customers/CustomersPage';
 import { InvoicesPage } from './features/invoices/InvoicesPage';
+import { CsvImportPage } from './features/imports/CsvImportPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -41,6 +42,7 @@ export function App() {
                 <Route path="/billing" element={<BillingPage />} />
                 <Route path="/invoices" element={<InvoicesPage />} />
                 <Route path="/customers" element={<CustomersPage />} />
+                <Route path="/imports" element={<CsvImportPage />} />
                 <Route
                   path="/queue"
                   element={

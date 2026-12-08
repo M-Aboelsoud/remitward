@@ -34,6 +34,7 @@ use LogicException;
  * @property int|null $recorded_by_user_id
  * @property string|null $notes
  * @property Carbon $created_at
+ * @property bool $is_sample
  */
 class Payment extends Model
 {
@@ -57,6 +58,7 @@ class Payment extends Model
         'source',
         'recorded_by_user_id',
         'notes',
+        'is_sample',
     ];
 
     /**
@@ -70,6 +72,7 @@ class Payment extends Model
             'payment_date' => 'date',
             'source' => PaymentSource::class,
             'created_at' => 'datetime',
+            'is_sample' => 'boolean',
         ];
     }
 
@@ -79,8 +82,10 @@ class Payment extends Model
             throw new LogicException('Payment ledger entries are immutable. Record a reversal entry instead.');
         });
 
-        static::deleting(static function (): never {
-            throw new LogicException('Payment ledger entries are immutable and cannot be deleted.');
+        static::deleting(static function (self $payment): void {
+            if (! $payment->is_sample) {
+                throw new LogicException('Payment ledger entries are immutable and cannot be deleted.');
+            }
         });
     }
 

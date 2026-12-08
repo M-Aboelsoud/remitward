@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   CheckCircle2,
   Plus,
   RotateCcw,
   Search,
+  Upload,
   X,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
@@ -48,6 +50,7 @@ export function InvoicesPage() {
   const canRecordPayments = useCan('payments.record');
   const canReversePayments = useCan('payments.reverse');
   const queryClient = useQueryClient();
+  const canImportInvoices = useCan('invoices.import');
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'' | InvoiceStatus>('');
@@ -76,6 +79,7 @@ export function InvoicesPage() {
   // Reversal state
   const [reversingPaymentId, setReversingPaymentId] = useState<number | null>(null);
   const [reversalReason, setReversalReason] = useState('');
+  
 
   const { data, isLoading } = useQuery({
     queryKey: ['invoices', activeOrganization?.id, search, statusFilter, page],
@@ -219,19 +223,32 @@ export function InvoicesPage() {
             Deterministic DECIMAL balances, partial payments, and immutable ledger reversals.
           </p>
         </div>
-        {canWriteInvoices ? (
-          <button
-            type="button"
-            onClick={() => {
-              setError(null);
-              setShowCreateModal(true);
-            }}
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
-          >
-            <Plus className="h-4 w-4" />
-            New Invoice
-          </button>
-        ) : null}
+
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {canImportInvoices ? (
+            <Link
+              to="/imports"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-slate-50"
+            >
+              <Upload className="h-4 w-4" />
+              Import CSV
+            </Link>
+          ) : null}
+
+          {canWriteInvoices ? (
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setShowCreateModal(true);
+              }}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
+            >
+              <Plus className="h-4 w-4" />
+              New Invoice
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {/* Filters */}

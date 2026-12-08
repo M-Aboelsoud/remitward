@@ -27,6 +27,10 @@ export function formatActionLabel(action: string): string {
     'invoice.updated': 'Invoice updated',
     'payment.recorded': 'Payment recorded',
     'payment.reversed': 'Payment reversed',
+    'import_batch.committed': 'CSV batch imported',
+    'import_batch.reverted': 'CSV batch reverted',
+    'onboarding.sample_data_loaded': 'Sample workspace loaded',
+    'onboarding.sample_data_cleared': 'Sample workspace cleared',
   };
 
   return map[action] ?? action.replaceAll('.', ' ');

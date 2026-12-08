@@ -6,6 +6,7 @@ import {
   Settings,
   ShieldCheck,
   Users,
+  Upload,
   type LucideIcon,
 } from 'lucide-react';
 import type { Permission } from '../types/api';
@@ -37,6 +38,7 @@ export const NAVIGATION_DIVISIONS: NavigationDivision[] = [
       { label: 'Command Center', to: '/dashboard', icon: LayoutDashboard, permission: 'dashboard.view' },
       { label: 'Approval Queue', to: '/queue', icon: Inbox, permission: 'collections.approve', badge: 'M3' },
       { label: 'Invoices & Ledger', to: '/invoices', icon: FileText, permission: 'invoices.view' },
+      { label: 'Import CSV', to: '/imports', icon: Upload, permission: 'invoices.import' },
       { label: 'Customers', to: '/customers', icon: Users, permission: 'customers.view' },
     ],
   },
