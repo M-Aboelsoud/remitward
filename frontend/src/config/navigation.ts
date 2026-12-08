@@ -36,8 +36,8 @@ export const NAVIGATION_DIVISIONS: NavigationDivision[] = [
     items: [
       { label: 'Command Center', to: '/dashboard', icon: LayoutDashboard, permission: 'dashboard.view' },
       { label: 'Approval Queue', to: '/queue', icon: Inbox, permission: 'collections.approve', badge: 'M3' },
-      { label: 'Invoices & Ledger', to: '/invoices', icon: FileText, permission: 'invoices.view', badge: 'M2' },
-      { label: 'Customers', to: '/customers', icon: Users, permission: 'customers.view', badge: 'M2' },
+      { label: 'Invoices & Ledger', to: '/invoices', icon: FileText, permission: 'invoices.view' },
+      { label: 'Customers', to: '/customers', icon: Users, permission: 'customers.view' },
     ],
   },
   {

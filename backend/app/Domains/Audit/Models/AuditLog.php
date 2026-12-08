@@ -10,11 +10,25 @@ use App\Support\Enums\AuditActorType;
 use App\Support\Tenancy\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use LogicException;
 
 /**
  * Immutable compliance & operational audit log.
  * Records cannot be mutated or deleted through Eloquent once persisted.
+ *
+ * @property int $id
+ * @property int $organization_id
+ * @property AuditActorType $actor_type
+ * @property int|null $user_id
+ * @property string $action
+ * @property string $entity_type
+ * @property int|null $entity_id
+ * @property array<string, mixed>|null $before_data
+ * @property array<string, mixed>|null $after_data
+ * @property string|null $ip_address
+ * @property string|null $user_agent
+ * @property Carbon $created_at
  */
 class AuditLog extends Model
 {

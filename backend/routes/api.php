@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BillingController;
+use App\Http\Controllers\Api\V1\CustomerController;
+use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\OnboardingController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\TeamController;
@@ -51,5 +54,37 @@ Route::prefix('v1')->group(function (): void {
 
         Route::delete('/team/members/{userId}', [TeamController::class, 'removeMember'])
             ->middleware('permission:'.Permission::TeamManage->value);
+
+        // AR Command Center Analytics
+        Route::get('/dashboard/summary', [DashboardController::class, 'summary'])
+            ->middleware('permission:'.Permission::DashboardView->value);
+
+        // Customers
+        Route::get('/customers', [CustomerController::class, 'index'])
+            ->middleware('permission:'.Permission::CustomersView->value);
+        Route::post('/customers', [CustomerController::class, 'store'])
+            ->middleware('permission:'.Permission::CustomersWrite->value);
+        Route::get('/customers/{customerId}', [CustomerController::class, 'show'])
+            ->middleware('permission:'.Permission::CustomersView->value);
+        Route::patch('/customers/{customerId}', [CustomerController::class, 'update'])
+            ->middleware('permission:'.Permission::CustomersWrite->value);
+        Route::post('/customers/{customerId}/toggle-pause', [CustomerController::class, 'togglePause'])
+            ->middleware('permission:'.Permission::CustomersWrite->value);
+        Route::delete('/customers/{customerId}', [CustomerController::class, 'destroy'])
+            ->middleware('permission:'.Permission::CustomersWrite->value);
+
+        // Invoices & Append-Only Payment Ledger
+        Route::get('/invoices', [InvoiceController::class, 'index'])
+            ->middleware('permission:'.Permission::InvoicesView->value);
+        Route::post('/invoices', [InvoiceController::class, 'store'])
+            ->middleware('permission:'.Permission::InvoicesWrite->value);
+        Route::get('/invoices/{invoiceId}', [InvoiceController::class, 'show'])
+            ->middleware('permission:'.Permission::InvoicesView->value);
+        Route::patch('/invoices/{invoiceId}', [InvoiceController::class, 'update'])
+            ->middleware('permission:'.Permission::InvoicesWrite->value);
+        Route::post('/invoices/{invoiceId}/payments', [InvoiceController::class, 'recordPayment'])
+            ->middleware('permission:'.Permission::PaymentsRecord->value);
+        Route::post('/payments/{paymentId}/reverse', [InvoiceController::class, 'reversePayment'])
+            ->middleware('permission:'.Permission::PaymentsReverse->value);
     });
 });
