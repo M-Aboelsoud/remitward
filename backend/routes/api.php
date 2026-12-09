@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\V1\AiCollectionsController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BillingController;
 use App\Http\Controllers\Api\V1\CollectionRuleController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\OnboardingController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\PromiseController;
+use App\Http\Controllers\Api\V1\ResendWebhookController;
 use App\Http\Controllers\Api\V1\TeamController;
 use App\Support\Enums\Permission;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +25,9 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/auth/register', [AuthController::class, 'register']);
     Route::post('/auth/login', [AuthController::class, 'login']);
     Route::get('/billing/plans', [BillingController::class, 'plans']);
+
+    // Public signed webhook endpoint (outside auth:sanctum)
+    Route::post('/webhooks/resend', [ResendWebhookController::class, 'handle']);
 
     // Authenticated (user-level, no active org required)
     Route::middleware('auth:sanctum')->group(function (): void {
@@ -124,6 +129,22 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('permission:'.Permission::PaymentsRecord->value);
         Route::post('/payments/{paymentId}/reverse', [InvoiceController::class, 'reversePayment'])
             ->middleware('permission:'.Permission::PaymentsReverse->value);
+
+        // AI Drafting, Approval Dispatch, Reply Classification & Email Timeline
+        Route::get('/ai/usage', [AiCollectionsController::class, 'usage'])
+            ->middleware('permission:'.Permission::DashboardView->value);
+        Route::post('/collections/tasks/draft-batch', [AiCollectionsController::class, 'generateBatchDrafts'])
+            ->middleware('permission:'.Permission::CollectionsApprove->value);
+        Route::post('/collections/tasks/{taskId}/draft', [AiCollectionsController::class, 'generateDraft'])
+            ->middleware('permission:'.Permission::CollectionsApprove->value);
+        Route::patch('/collections/tasks/{taskId}/draft', [AiCollectionsController::class, 'updateDraft'])
+            ->middleware('permission:'.Permission::CollectionsApprove->value);
+        Route::post('/collections/tasks/{taskId}/approve-send', [AiCollectionsController::class, 'approveAndSend'])
+            ->middleware('permission:'.Permission::CollectionsSend->value);
+        Route::get('/invoices/{invoiceId}/messages', [AiCollectionsController::class, 'invoiceMessages'])
+            ->middleware('permission:'.Permission::InvoicesView->value);
+        Route::post('/invoices/{invoiceId}/replies/classify', [AiCollectionsController::class, 'classifyReply'])
+            ->middleware('permission:'.Permission::CollectionsApprove->value);
 
         // Sample Workspace Sandbox
         Route::post('/onboarding/sample-data', [OnboardingController::class, 'loadSampleData'])

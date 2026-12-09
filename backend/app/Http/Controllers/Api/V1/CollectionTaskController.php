@@ -64,6 +64,14 @@ final class CollectionTaskController extends Controller
             'suppression_reason' => $task->suppression_reason,
             'draft_subject' => $task->draft_subject,
             'draft_body' => $task->draft_body,
+            'ai_rationale' => is_array($task->ai_context_json) && is_string($task->ai_context_json['rationale'] ?? null)
+                ? $task->ai_context_json['rationale']
+                : null,
+            'ai_provider' => is_array($task->ai_context_json) && is_string($task->ai_context_json['provider'] ?? null)
+                ? $task->ai_context_json['provider']
+                : null,
+            'approved_at' => $task->approved_at?->toIso8601String(),
+            'sent_at' => $task->sent_at?->toIso8601String(),
             'created_at' => $task->created_at?->toIso8601String(),
         ])->values();
 

@@ -411,6 +411,10 @@ export interface CollectionTaskItem {
   suppression_reason: string | null;
   draft_subject: string | null;
   draft_body: string | null;
+  ai_rationale: string | null;
+  ai_provider: string | null;
+  approved_at: string | null;
+  sent_at: string | null;
   created_at: string | null;
 }
 
@@ -452,5 +456,69 @@ export interface DisputeItem {
   resolved_by: string | null;
   resolution_notes: string | null;
   resolved_at: string | null;
+  created_at: string | null;
+}
+
+export interface AiUsageStats {
+  used: number;
+  limit: number;
+  remaining: number;
+  period_start: string;
+  ai_driver: string;
+  mail_driver: string;
+}
+
+export interface BatchDraftSummary {
+  generated: number;
+  failed: number;
+  last_error: string | null;
+}
+
+export type EmailDirection = 'outbound' | 'inbound';
+
+export type EmailDeliveryStatus =
+  | 'queued'
+  | 'sent'
+  | 'delivered'
+  | 'bounced'
+  | 'complained'
+  | 'failed'
+  | 'received';
+
+export type ReplyClassification =
+  | 'promise_to_pay'
+  | 'dispute'
+  | 'already_paid'
+  | 'request_invoice_copy'
+  | 'out_of_office'
+  | 'other';
+
+export interface EmailExtractedData {
+  suggested_action?: string | null;
+  promised_date?: string | null;
+  promised_amount?: string | null;
+  dispute_reason?: DisputeReason | null;
+}
+
+export interface EmailMessageItem {
+  id: number;
+  invoice_id: number;
+  collection_task_id: number | null;
+  direction: EmailDirection;
+  provider: string;
+  provider_message_id: string | null;
+  from_email: string;
+  to_email: string;
+  subject: string;
+  body_text: string;
+  status: EmailDeliveryStatus;
+  sent_by: string;
+  sent_at: string | null;
+  delivered_at: string | null;
+  bounced_at: string | null;
+  ai_classification: ReplyClassification | null;
+  ai_confidence: string | null;
+  ai_summary: string | null;
+  ai_extracted: EmailExtractedData | null;
   created_at: string | null;
 }
