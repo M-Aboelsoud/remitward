@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Domains\Onboarding\Services;
 
 use App\Domains\Audit\Services\AuditLogger;
+use App\Domains\Collections\Models\CollectionTask;
+use App\Domains\Collections\Models\Dispute;
+use App\Domains\Collections\Models\PaymentPromise;
 use App\Domains\Customers\Models\Customer;
 use App\Domains\Invoices\Models\Invoice;
 use App\Domains\Invoices\Models\Payment;
@@ -194,6 +197,28 @@ final class SampleWorkspaceService
             foreach ($samplePayments as $payment) {
                 $payment->delete();
                 $paymentsRemoved++;
+            }
+
+            $sampleInvoiceIds = Invoice::query()
+                ->where('organization_id', $organization->id)
+                ->where('is_sample', true)
+                ->pluck('id');
+
+            if ($sampleInvoiceIds->isNotEmpty()) {
+                CollectionTask::query()
+                    ->where('organization_id', $organization->id)
+                    ->whereIn('invoice_id', $sampleInvoiceIds)
+                    ->delete();
+
+                PaymentPromise::query()
+                    ->where('organization_id', $organization->id)
+                    ->whereIn('invoice_id', $sampleInvoiceIds)
+                    ->delete();
+
+                Dispute::query()
+                    ->where('organization_id', $organization->id)
+                    ->whereIn('invoice_id', $sampleInvoiceIds)
+                    ->delete();
             }
 
             $invoicesRemoved = Invoice::query()

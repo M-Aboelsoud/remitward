@@ -111,6 +111,9 @@ export function CustomersPage() {
       queryClient.invalidateQueries({ queryKey: ['customers'] });
       queryClient.invalidateQueries({ queryKey: ['customer-detail'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['collection-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['promises'] });
+      queryClient.invalidateQueries({ queryKey: ['disputes'] });
     },
     onError: (err) => setError(getApiErrorMessage(err)),
   });

@@ -176,6 +176,10 @@ export interface DashboardSummaryResponse {
     overdue_invoice_count: number;
     disputed_invoice_count: number;
     active_customer_count: number;
+    active_promises_count: number;
+    active_promises_amount: string;
+    broken_promises_count: number;
+    pending_collection_tasks_count: number;
   };
   currency_breakdown: { currency: string; outstanding_amount: string }[];
   aging_buckets: AgingBucket[];
@@ -352,4 +356,101 @@ export interface ImportPreviewResponse {
   summary: ImportPreviewSummary;
   preview_rows: ImportPreviewRow[];
   errors: ImportIssue[];
+}
+
+export type CollectionTone = 'friendly' | 'professional' | 'firm' | 'escalation';
+
+export type CollectionTaskStatus =
+  | 'pending_draft'
+  | 'pending_approval'
+  | 'approved'
+  | 'sent'
+  | 'skipped'
+  | 'suppressed'
+  | 'failed';
+
+export type PaymentPromiseStatus = 'active' | 'kept' | 'broken' | 'cancelled';
+
+export type DisputeStatus = 'open' | 'under_review' | 'resolved' | 'dismissed';
+
+export type DisputeReason =
+  | 'pricing_mismatch'
+  | 'missing_po'
+  | 'service_quality'
+  | 'already_paid'
+  | 'other';
+
+export interface CollectionRuleItem {
+  id: number;
+  name: string;
+  trigger_days_offset: number;
+  tone: CollectionTone;
+  channel: string;
+  requires_approval: boolean;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export interface CollectionTaskItem {
+  id: number;
+  invoice_id: number;
+  invoice_number: string | null;
+  invoice_due_date: string | null;
+  invoice_status: InvoiceStatus | null;
+  invoice_is_sample: boolean;
+  outstanding_amount: string;
+  currency: string;
+  customer_id: number;
+  customer_name: string;
+  customer_email: string | null;
+  rule_name: string;
+  trigger_days_offset: number;
+  tone: CollectionTone;
+  scheduled_for: string;
+  status: CollectionTaskStatus;
+  suppression_reason: string | null;
+  draft_subject: string | null;
+  draft_body: string | null;
+  created_at: string | null;
+}
+
+export interface SchedulerRunSummary {
+  broken_promises: number;
+  suppressed_tasks: number;
+  tasks_created: number;
+  invoices_blocked: number;
+}
+
+export interface PaymentPromiseItem {
+  id: number;
+  invoice_id: number;
+  invoice_number: string | null;
+  customer_id: number;
+  customer_name: string;
+  promised_amount: string;
+  currency: string;
+  promised_date: string;
+  status: PaymentPromiseStatus;
+  notes: string | null;
+  recorded_by: string;
+  resolved_at: string | null;
+  created_at: string | null;
+}
+
+export interface DisputeItem {
+  id: number;
+  invoice_id: number;
+  invoice_number: string | null;
+  outstanding_amount: string;
+  currency: string;
+  customer_id: number;
+  customer_name: string;
+  reason_code: DisputeReason;
+  summary: string;
+  status: DisputeStatus;
+  opened_by: string;
+  resolved_by: string | null;
+  resolution_notes: string | null;
+  resolved_at: string | null;
+  created_at: string | null;
 }

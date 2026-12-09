@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BillingController;
+use App\Http\Controllers\Api\V1\CollectionRuleController;
+use App\Http\Controllers\Api\V1\CollectionTaskController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\DisputeController;
 use App\Http\Controllers\Api\V1\ImportController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\OnboardingController;
 use App\Http\Controllers\Api\V1\OrganizationController;
+use App\Http\Controllers\Api\V1\PromiseController;
 use App\Http\Controllers\Api\V1\TeamController;
 use App\Support\Enums\Permission;
 use Illuminate\Support\Facades\Route;
@@ -59,6 +63,39 @@ Route::prefix('v1')->group(function (): void {
         // AR Command Center Analytics
         Route::get('/dashboard/summary', [DashboardController::class, 'summary'])
             ->middleware('permission:'.Permission::DashboardView->value);
+
+        // Collections Cadence & Task Queue
+        Route::get('/collections/rules', [CollectionRuleController::class, 'index'])
+            ->middleware('permission:'.Permission::InvoicesView->value);
+        Route::post('/collections/rules', [CollectionRuleController::class, 'store'])
+            ->middleware('permission:'.Permission::CollectionsRulesWrite->value);
+        Route::patch('/collections/rules/{ruleId}', [CollectionRuleController::class, 'update'])
+            ->middleware('permission:'.Permission::CollectionsRulesWrite->value);
+        Route::delete('/collections/rules/{ruleId}', [CollectionRuleController::class, 'destroy'])
+            ->middleware('permission:'.Permission::CollectionsRulesWrite->value);
+
+        Route::get('/collections/tasks', [CollectionTaskController::class, 'index'])
+            ->middleware('permission:'.Permission::InvoicesView->value);
+        Route::post('/collections/run', [CollectionTaskController::class, 'runScheduler'])
+            ->middleware('permission:'.Permission::CollectionsApprove->value);
+        Route::post('/collections/tasks/{taskId}/skip', [CollectionTaskController::class, 'skip'])
+            ->middleware('permission:'.Permission::CollectionsApprove->value);
+
+        // Payment Promises
+        Route::get('/promises', [PromiseController::class, 'index'])
+            ->middleware('permission:'.Permission::InvoicesView->value);
+        Route::post('/invoices/{invoiceId}/promises', [PromiseController::class, 'store'])
+            ->middleware('permission:'.Permission::CollectionsApprove->value);
+        Route::patch('/promises/{promiseId}', [PromiseController::class, 'updateStatus'])
+            ->middleware('permission:'.Permission::CollectionsApprove->value);
+
+        // Disputes
+        Route::get('/disputes', [DisputeController::class, 'index'])
+            ->middleware('permission:'.Permission::InvoicesView->value);
+        Route::post('/invoices/{invoiceId}/disputes', [DisputeController::class, 'store'])
+            ->middleware('permission:'.Permission::DisputesManage->value);
+        Route::post('/disputes/{disputeId}/resolve', [DisputeController::class, 'resolve'])
+            ->middleware('permission:'.Permission::DisputesManage->value);
 
         // Customers
         Route::get('/customers', [CustomerController::class, 'index'])

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domains\Audit\Services\AuditLogger;
+use App\Domains\Collections\Services\SuppressionGuard;
 use App\Domains\Customers\Models\Customer;
 use App\Domains\Invoices\Models\Invoice;
 use App\Http\Controllers\Controller;
@@ -21,6 +22,7 @@ final class CustomerController extends Controller
     public function __construct(
         private readonly TenantContext $tenantContext,
         private readonly AuditLogger $auditLogger,
+        private readonly SuppressionGuard $suppressionGuard,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -246,6 +248,14 @@ final class CustomerController extends Controller
         $customer->collections_paused = (bool) $validated['paused'];
         $customer->pause_reason = $customer->collections_paused ? ($validated['reason'] ?? null) : null;
         $customer->save();
+
+        if ($customer->collections_paused) {
+            $this->suppressionGuard->suppressOpenTasksForCustomer(
+                $organization->id,
+                $customer->id,
+                'customer_paused'
+            );
+        }
 
         $this->auditLogger->log(
             organizationId: $organization->id,

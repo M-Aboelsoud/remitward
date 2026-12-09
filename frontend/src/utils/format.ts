@@ -31,6 +31,16 @@ export function formatActionLabel(action: string): string {
     'import_batch.reverted': 'CSV batch reverted',
     'onboarding.sample_data_loaded': 'Sample workspace loaded',
     'onboarding.sample_data_cleared': 'Sample workspace cleared',
+    'collection_rule.created': 'Cadence rule created',
+    'collection_rule.updated': 'Cadence rule updated',
+    'collection_rule.deleted': 'Cadence rule deleted',
+    'collection_task.skipped': 'Collection task skipped',
+    'promise.created': 'Payment promise logged',
+    'promise.kept': 'Payment promise kept',
+    'promise.broken': 'Payment promise broken',
+    'promise.cancelled': 'Payment promise cancelled',
+    'dispute.opened': 'Invoice dispute opened',
+    'dispute.resolved': 'Invoice dispute closed',
   };
 
   return map[action] ?? action.replaceAll('.', ' ');
@@ -38,4 +48,41 @@ export function formatActionLabel(action: string): string {
 
 export function todayIsoDate(): string {
   return new Date().toISOString().slice(0, 10);
+}
+
+export function formatOffsetLabel(days: number): string {
+  if (days === 0) return 'On due date';
+  if (days < 0) {
+    const abs = Math.abs(days);
+    return `${abs} day${abs === 1 ? '' : 's'} before due`;
+  }
+  return `+${days} day${days === 1 ? '' : 's'} overdue`;
+}
+
+export function formatSuppressionReason(code: string | null): string {
+  if (!code) return '—';
+  const map: Record<string, string> = {
+    invoice_paid: 'Invoice settled in full',
+    invoice_not_collectible: 'Invoice status not collectible',
+    invoice_disputed: 'Blocked by open dispute',
+    customer_paused: 'Customer collections paused',
+    customer_unavailable: 'Customer archived or missing',
+    invoice_paused: 'Invoice temporarily paused',
+    active_promise: 'Covered by active payment promise',
+    missing_customer_email: 'Missing customer billing email',
+    sample_data_blocked: 'Sample sandbox (live email blocked)',
+    skipped_by_user: 'Skipped manually by team',
+  };
+  return map[code] ?? code.replaceAll('_', ' ');
+}
+
+export function formatDisputeReason(code: string): string {
+  const map: Record<string, string> = {
+    pricing_mismatch: 'Pricing / Rate Mismatch',
+    missing_po: 'Missing PO / Approval',
+    service_quality: 'Deliverable / Scope Question',
+    already_paid: 'Client Claims Already Paid',
+    other: 'Other Billing Issue',
+  };
+  return map[code] ?? code.replaceAll('_', ' ');
 }

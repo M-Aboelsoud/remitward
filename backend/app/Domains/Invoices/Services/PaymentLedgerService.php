@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Domains\Invoices\Services;
 
 use App\Domains\Audit\Services\AuditLogger;
+use App\Domains\Collections\Models\PaymentPromise;
+use App\Domains\Collections\Services\SuppressionGuard;
 use App\Domains\Invoices\Models\Invoice;
 use App\Domains\Invoices\Models\Payment;
 use App\Domains\Organizations\Models\Organization;
 use App\Models\User;
 use App\Support\Enums\InvoiceStatus;
 use App\Support\Enums\PaymentEntryType;
+use App\Support\Enums\PaymentPromiseStatus;
 use App\Support\Enums\PaymentSource;
 use App\Support\Finance\MoneyMath;
 use DomainException;
@@ -27,6 +30,7 @@ final class PaymentLedgerService
     public function __construct(
         private readonly InvoiceStateService $stateService,
         private readonly AuditLogger $auditLogger,
+        private readonly SuppressionGuard $suppressionGuard,
     ) {}
 
     public function recordPayment(
@@ -96,6 +100,23 @@ final class PaymentLedgerService
             ]);
 
             $this->recalculateInvoiceFromLedger($invoice, $organization->timezone);
+
+            if ($invoice->status === InvoiceStatus::Paid) {
+                $this->suppressionGuard->suppressOpenTasksForInvoice(
+                    $organization->id,
+                    $invoice->id,
+                    'invoice_paid'
+                );
+
+                PaymentPromise::query()
+                    ->where('organization_id', $organization->id)
+                    ->where('invoice_id', $invoice->id)
+                    ->where('status', PaymentPromiseStatus::Active->value)
+                    ->update([
+                        'status' => PaymentPromiseStatus::Kept->value,
+                        'resolved_at' => now(),
+                    ]);
+            }
 
             $this->auditLogger->log(
                 organizationId: $organization->id,

@@ -42,6 +42,9 @@ export function SampleDataBanner() {
       queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
       queryClient.invalidateQueries({ queryKey: ['customers'] });
       queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['collection-tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['promises'] });
+      queryClient.invalidateQueries({ queryKey: ['disputes'] });
     },
     onError: (err) => setError(getApiErrorMessage(err)),
   });
