@@ -4,7 +4,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowRight, CheckCircle2, FlaskConical, ShieldCheck, Sparkles, Trash2, Upload } from 'lucide-react';
 import { apiClient } from '../../api/client';
 import { getApiErrorMessage } from '../../api/errors';
-import type { OnboardingStateResponse, OnboardingStepKey, OrganizationDetail } from '../../types/api';
+import type { CollectionRuleItem, OnboardingStateResponse, OnboardingStepKey, OrganizationDetail } from '../../types/api';
+import { formatOffsetLabel } from '../../utils/format';
 import { useAuth } from '../auth/authContext';
 
 const BUSINESS_TYPES = [
@@ -14,14 +15,6 @@ const BUSINESS_TYPES = [
   'Accounting / Advisory',
   'B2B Services',
   'Commercial / Distribution',
-];
-
-const DEFAULT_CADENCE = [
-  { offset: '-7 days', label: 'Pre-due courtesy reminder', tone: 'Friendly' },
-  { offset: 'Due date', label: 'Payment due notice', tone: 'Professional' },
-  { offset: '+3 days', label: 'First overdue follow-up', tone: 'Professional' },
-  { offset: '+7 days', label: 'Second overdue follow-up', tone: 'Firm' },
-  { offset: '+14 days', label: 'Escalation review flag', tone: 'Escalation' },
 ];
 
 interface ProfileFormProps {
@@ -157,18 +150,35 @@ function CompanyProfileForm({ organization, submitting, onSubmit }: ProfileFormP
 
 export function OnboardingPage() {
   const navigate = useNavigate();
+  const { activeOrganization, refreshSession } = useAuth();
   const queryClient = useQueryClient();
-  const { refreshSession } = useAuth();
   const [selectedStep, setSelectedStep] = useState<OnboardingStepKey | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['onboarding-state'],
-    queryFn: async () => {
-      const res = await apiClient.get<OnboardingStateResponse>('/onboarding/state');
-      return res.data;
-    },
-  });
+  queryKey: ['onboarding-state', activeOrganization?.id],
+  queryFn: async () => {
+    const res = await apiClient.get<OnboardingStateResponse>('/onboarding/state');
+    return res.data;
+  },
+  enabled: Boolean(activeOrganization),
+});
+
+  const activeStep: OnboardingStepKey =
+  selectedStep ??
+  (data?.onboarding.current_step === 'completed'
+    ? 'company_profile'
+    : data?.onboarding.current_step ?? 'company_profile');
+
+  const { data: liveRules } = useQuery({
+  queryKey: ['collection-rules', activeOrganization?.id],
+  queryFn: async () => {
+    const res = await apiClient.get<{ data: CollectionRuleItem[] }>('/collections/rules');
+    return res.data.data;
+  },
+  enabled: Boolean(activeOrganization) && activeStep === 'collection_policy',
+});
+
 
   const stepMutation = useMutation({
     mutationFn: async (payload: Record<string, string>) => {
@@ -177,7 +187,7 @@ export function OnboardingPage() {
     },
     onSuccess: async (updated) => {
       setError(null);
-      queryClient.setQueryData(['onboarding-state'], updated);
+      queryClient.setQueryData(['onboarding-state', activeOrganization?.id], updated);
       await refreshSession();
 
       if (updated.onboarding.current_step === 'completed') {
@@ -219,6 +229,9 @@ export function OnboardingPage() {
       await queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
       await queryClient.invalidateQueries({ queryKey: ['customers'] });
       await queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      await queryClient.invalidateQueries({ queryKey: ['collection-tasks'] });
+      await queryClient.invalidateQueries({ queryKey: ['promises'] });
+      await queryClient.invalidateQueries({ queryKey: ['disputes'] });
     },
     onError: (err) => setError(getApiErrorMessage(err)),
   });
@@ -231,9 +244,7 @@ export function OnboardingPage() {
     );
   }
 
-  const activeStep: OnboardingStepKey =
-    selectedStep ??
-    (data.onboarding.current_step === 'completed' ? 'company_profile' : data.onboarding.current_step);
+    
 
   return (
     <div className="space-y-6">
@@ -409,7 +420,18 @@ export function OnboardingPage() {
         {activeStep === 'collection_policy' ? (
           <div className="space-y-5">
             <div>
-              <h2 className="text-base font-semibold text-ink">3. Smart B2B Collection Cadence</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-ink">
+                3. Smart B2B Collection Cadence
+              </h2>
+
+              <Link
+                to="/collections/rules"
+                className="text-xs font-medium text-brand-600 hover:text-brand-700"
+              >
+                Customize stages →
+              </Link>
+              </div>
               <p className="mt-1 text-sm text-ink-muted">
                 Every workspace starts with a conservative, human-approved schedule. Messages automatically halt the second an invoice is paid, disputed, or covered by an active promise.
               </p>
@@ -425,14 +447,33 @@ export function OnboardingPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line bg-surface">
-                  {DEFAULT_CADENCE.map((row) => (
-                    <tr key={row.offset}>
-                      <td className="whitespace-nowrap px-4 py-2.5 font-financial font-medium text-ink">{row.offset}</td>
-                      <td className="px-4 py-2.5 text-ink">{row.label}</td>
-                      <td className="whitespace-nowrap px-4 py-2.5 text-ink-muted">{row.tone}</td>
-                      <td className="whitespace-nowrap px-4 py-2.5 text-xs font-medium text-emerald-700">Human approval</td>
+                  {(liveRules ?? []).map((rule) => (
+                    <tr key={rule.id}>
+                      <td className="whitespace-nowrap px-4 py-2.5 font-financial font-medium text-ink">
+                        {formatOffsetLabel(rule.trigger_days_offset)}
+                      </td>
+
+                      <td className="px-4 py-2.5 text-ink">
+                        {rule.name}
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-2.5 capitalize text-ink-muted">
+                        {rule.tone}
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-2.5 text-xs font-medium text-emerald-700">
+                        {rule.requires_approval ? 'Human approval' : 'Direct'}
+                      </td>
                     </tr>
                   ))}
+
+                  {liveRules?.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="px-4 py-6 text-center text-sm text-ink-muted">
+                        No collection stages configured yet.
+                      </td>
+                    </tr>
+                  ) : null}
                 </tbody>
               </table>
             </div>

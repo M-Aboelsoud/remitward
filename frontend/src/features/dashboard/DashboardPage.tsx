@@ -91,6 +91,7 @@ export function DashboardPage() {
     },
   ];
 
+
   return (
     <div className="space-y-6">
       {/* Header & Quick Actions */}
@@ -161,6 +162,62 @@ export function DashboardPage() {
             <div className="mt-1 text-xs text-ink-muted">{kpi.sub}</div>
           </div>
         ))}
+      </div>
+
+       {/* Collections & Guardrail Pulse */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <Link
+          to="/queue"
+          className="flex items-center justify-between rounded-xl border border-line bg-surface p-4 shadow-xs transition-colors hover:border-brand-600/50"
+        >
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+              Queued Follow-Ups
+            </div>
+            <div className="font-financial mt-1 text-xl font-semibold text-brand-700">
+              {isLoading ? '—' : summary?.kpis.pending_collection_tasks_count ?? 0}
+            </div>
+            <div className="text-xs text-ink-muted">Awaiting draft or approval</div>
+          </div>
+          <ArrowRight className="h-4 w-4 text-ink-muted" />
+        </Link>
+
+        <Link
+          to="/collections/cases"
+          className="flex items-center justify-between rounded-xl border border-line bg-surface p-4 shadow-xs transition-colors hover:border-brand-600/50"
+        >
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+              Active Promises
+            </div>
+            <div className="font-financial mt-1 text-xl font-semibold text-ink">
+              {isLoading ? '—' : formatMoney(summary?.kpis.active_promises_amount ?? '0.00', currency)}
+            </div>
+            <div className="text-xs text-ink-muted">
+              {summary?.kpis.active_promises_count ?? 0} active
+              {(summary?.kpis.broken_promises_count ?? 0) > 0 ? (
+                <span className="ml-1.5 font-semibold text-red-700">
+                  · {summary?.kpis.broken_promises_count} broken
+                </span>
+              ) : null}
+            </div>
+          </div>
+          <ArrowRight className="h-4 w-4 text-ink-muted" />
+        </Link>
+
+        <Link
+          to="/collections/rules"
+          className="flex items-center justify-between rounded-xl border border-line bg-surface p-4 shadow-xs transition-colors hover:border-brand-600/50"
+        >
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+              Cadence &amp; Suppression
+            </div>
+            <div className="mt-1 text-sm font-semibold text-emerald-700">Guardrails Active</div>
+            <div className="text-xs text-ink-muted">Auto-halts on paid, paused, or disputed</div>
+          </div>
+          <ArrowRight className="h-4 w-4 text-ink-muted" />
+        </Link>
       </div>
 
       {/* Multi-currency notice when an org holds invoices in 2+ currencies */}

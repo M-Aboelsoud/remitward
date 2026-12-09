@@ -1,12 +1,14 @@
 import {
+  CalendarClock,
   CreditCard,
   FileText,
   Inbox,
   LayoutDashboard,
   Settings,
   ShieldCheck,
-  Users,
+  SlidersHorizontal,
   Upload,
+  Users,
   type LucideIcon,
 } from 'lucide-react';
 import type { Permission } from '../types/api';
@@ -36,9 +38,10 @@ export const NAVIGATION_DIVISIONS: NavigationDivision[] = [
     label: 'Accounts Receivable',
     items: [
       { label: 'Command Center', to: '/dashboard', icon: LayoutDashboard, permission: 'dashboard.view' },
-      { label: 'Approval Queue', to: '/queue', icon: Inbox, permission: 'collections.approve', badge: 'M3' },
+      { label: 'Approval Queue', to: '/queue', icon: Inbox, permission: 'invoices.view' },
       { label: 'Invoices & Ledger', to: '/invoices', icon: FileText, permission: 'invoices.view' },
       { label: 'Import CSV', to: '/imports', icon: Upload, permission: 'invoices.import' },
+      { label: 'Promises & Disputes', to: '/collections/cases', icon: CalendarClock, permission: 'invoices.view' },
       { label: 'Customers', to: '/customers', icon: Users, permission: 'customers.view' },
     ],
   },
@@ -46,6 +49,7 @@ export const NAVIGATION_DIVISIONS: NavigationDivision[] = [
     id: 'administration',
     label: 'Administration',
     items: [
+      { label: 'Cadence Policy', to: '/collections/rules', icon: SlidersHorizontal, permission: 'invoices.view' },
       { label: 'Team & RBAC', to: '/team', icon: ShieldCheck, permission: 'team.manage' },
       { label: 'Billing & Plans', to: '/billing', icon: CreditCard, permission: 'dashboard.view' },
       { label: 'Workspace Setup', to: '/onboarding', icon: Settings, permission: 'org.settings.write' },

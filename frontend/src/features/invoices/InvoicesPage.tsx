@@ -22,6 +22,7 @@ import type {
 } from '../../types/api';
 import { formatMoney, todayIsoDate } from '../../utils/format';
 import { useAuth, useCan } from '../auth/authContext';
+import { InvoiceCollectionsPanel } from './InvoiceCollectionsPanel';
 
 interface InvoiceListResponse {
   data: InvoiceItem[];
@@ -119,6 +120,9 @@ export function InvoicesPage() {
     queryClient.invalidateQueries({ queryKey: ['invoice-detail'] });
     queryClient.invalidateQueries({ queryKey: ['customers'] });
     queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+    queryClient.invalidateQueries({ queryKey: ['collection-tasks'] });
+    queryClient.invalidateQueries({ queryKey: ['promises'] });
+    queryClient.invalidateQueries({ queryKey: ['disputes'] });
   };
 
   const createMutation = useMutation({
@@ -639,30 +643,6 @@ export function InvoicesPage() {
                           Publish Invoice
                         </button>
                       ) : null}
-                      {detail.invoice.status !== 'disputed' && detail.invoice.status !== 'draft' ? (
-                        <button
-                          type="button"
-                          disabled={statusMutation.isPending}
-                          onClick={() =>
-                            statusMutation.mutate({ invoiceId: detail.invoice.id, nextStatus: 'disputed' })
-                          }
-                          className="rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
-                        >
-                          Flag Disputed
-                        </button>
-                      ) : null}
-                      {detail.invoice.status === 'disputed' ? (
-                        <button
-                          type="button"
-                          disabled={statusMutation.isPending}
-                          onClick={() =>
-                            statusMutation.mutate({ invoiceId: detail.invoice.id, nextStatus: 'open' })
-                          }
-                          className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
-                        >
-                          Resolve Dispute
-                        </button>
-                      ) : null}
                       {Number(detail.invoice.paid_amount) === 0 ? (
                         <button
                           type="button"
@@ -677,6 +657,7 @@ export function InvoicesPage() {
                       ) : null}
                     </div>
                   ) : null}
+                  <InvoiceCollectionsPanel invoice={detail.invoice} onChanged={invalidateFinance}/>
 
                   {/* Record Payment Form */}
                   {canPayCurrentInvoice ? (

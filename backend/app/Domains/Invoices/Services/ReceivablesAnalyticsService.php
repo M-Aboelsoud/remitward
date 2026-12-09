@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace App\Domains\Invoices\Services;
 
 use App\Domains\Audit\Models\AuditLog;
+use App\Domains\Collections\Models\CollectionTask;
+use App\Domains\Collections\Models\PaymentPromise;
 use App\Domains\Customers\Models\Customer;
 use App\Domains\Invoices\Models\Invoice;
 use App\Domains\Invoices\Models\Payment;
 use App\Domains\Organizations\Models\Organization;
+use App\Support\Enums\CollectionTaskStatus;
 use App\Support\Enums\InvoiceStatus;
+use App\Support\Enums\PaymentPromiseStatus;
 use App\Support\Finance\MoneyMath;
 use Illuminate\Support\Carbon;
 
@@ -164,6 +168,29 @@ final class ReceivablesAnalyticsService
             ];
         }
 
+        $activePromises = PaymentPromise::query()
+            ->where('organization_id', $organization->id)
+            ->where('status', PaymentPromiseStatus::Active->value)
+            ->get(['promised_amount']);
+
+        $activePromisesAmount = '0.0000';
+        foreach ($activePromises as $promise) {
+            $activePromisesAmount = MoneyMath::add($activePromisesAmount, $promise->promised_amount);
+        }
+
+        $brokenPromisesCount = PaymentPromise::query()
+            ->where('organization_id', $organization->id)
+            ->where('status', PaymentPromiseStatus::Broken->value)
+            ->count();
+
+        $pendingCollectionTasksCount = CollectionTask::query()
+            ->where('organization_id', $organization->id)
+            ->whereIn('status', [
+                CollectionTaskStatus::PendingDraft->value,
+                CollectionTaskStatus::PendingApproval->value,
+            ])
+            ->count();
+
         return [
             'currency' => $organization->default_currency,
             'timezone' => $organization->timezone,
@@ -176,6 +203,10 @@ final class ReceivablesAnalyticsService
                 'overdue_invoice_count' => $overdueCount,
                 'disputed_invoice_count' => $disputedCount,
                 'active_customer_count' => $activeCustomersCount,
+                'active_promises_count' => $activePromises->count(),
+                'active_promises_amount' => MoneyMath::toDisplay($activePromisesAmount),
+                'broken_promises_count' => $brokenPromisesCount,
+                'pending_collection_tasks_count' => $pendingCollectionTasksCount,
             ],
             'currency_breakdown' => $currencyBreakdown,
             'aging_buckets' => $agingDistribution,

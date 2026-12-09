@@ -9,10 +9,12 @@ import { DashboardPage } from './features/dashboard/DashboardPage';
 import { OnboardingPage } from './features/onboarding/OnboardingPage';
 import { TeamSettingsPage } from './features/team/TeamSettingsPage';
 import { BillingPage } from './features/billing/BillingPage';
-import { MilestonePlaceholderPage } from './features/common/MilestonePlaceholderPage';
 import { CustomersPage } from './features/customers/CustomersPage';
 import { InvoicesPage } from './features/invoices/InvoicesPage';
 import { CsvImportPage } from './features/imports/CsvImportPage';
+import { CollectionsQueuePage } from './features/collections/CollectionsQueuePage';
+import { CollectionRulesPage } from './features/collections/CollectionRulesPage';
+import { PromisesAndDisputesPage } from './features/collections/PromisesAndDisputesPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -43,16 +45,9 @@ export function App() {
                 <Route path="/invoices" element={<InvoicesPage />} />
                 <Route path="/customers" element={<CustomersPage />} />
                 <Route path="/imports" element={<CsvImportPage />} />
-                <Route
-                  path="/queue"
-                  element={
-                    <MilestonePlaceholderPage
-                      title="AI Collections Approval Queue"
-                      milestone="Milestone 3 (PR #6 & PR #7)"
-                      description="Human-supervised Gemini drafting, suppression guardrails, 1-click Approve & Send, Already Paid reconciliation, and promise/dispute logging."
-                    />
-                  }
-                />
+                <Route path="/queue" element={<CollectionsQueuePage />} />
+                <Route path="/collections/rules" element={<CollectionRulesPage />} />
+                <Route path="/collections/cases" element={<PromisesAndDisputesPage />} />
               </Route>
             </Route>
 
