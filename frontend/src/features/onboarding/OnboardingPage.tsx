@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowRight, CheckCircle2, ShieldCheck, Sparkles } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AlertCircle, ArrowRight, CheckCircle2, FlaskConical, ShieldCheck, Sparkles, Trash2, Upload } from 'lucide-react';
 import { apiClient } from '../../api/client';
 import { getApiErrorMessage } from '../../api/errors';
 import type { OnboardingStateResponse, OnboardingStepKey, OrganizationDetail } from '../../types/api';
@@ -191,6 +191,38 @@ export function OnboardingPage() {
     },
   });
 
+  const seedSampleMutation = useMutation({
+    mutationFn: async () => {
+      await apiClient.post('/onboarding/sample-data');
+    },
+    onSuccess: async () => {
+      setError(null);
+      await queryClient.invalidateQueries({ queryKey: ['onboarding-state'] });
+      await queryClient.invalidateQueries({ queryKey: ['organization'] });
+      await queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      await queryClient.invalidateQueries({ queryKey: ['customers'] });
+      await queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      await refreshSession();
+      setSelectedStep('collection_policy');
+    },
+    onError: (err) => setError(getApiErrorMessage(err)),
+  });
+
+  const clearSampleMutation = useMutation({
+    mutationFn: async () => {
+      await apiClient.delete('/onboarding/sample-data');
+    },
+    onSuccess: async () => {
+      setError(null);
+      await queryClient.invalidateQueries({ queryKey: ['onboarding-state'] });
+      await queryClient.invalidateQueries({ queryKey: ['organization'] });
+      await queryClient.invalidateQueries({ queryKey: ['dashboard-summary'] });
+      await queryClient.invalidateQueries({ queryKey: ['customers'] });
+      await queryClient.invalidateQueries({ queryKey: ['invoices'] });
+    },
+    onError: (err) => setError(getApiErrorMessage(err)),
+  });
+
   if (isLoading || !data) {
     return (
       <div className="rounded-xl border border-line bg-surface p-8 text-sm text-ink-muted">
@@ -287,23 +319,71 @@ export function OnboardingPage() {
             <div>
               <h2 className="text-base font-semibold text-ink">2. Bring Your Invoices or Explore Sample Data</h2>
               <p className="mt-1 text-sm text-ink-muted">
-                No accounting plugin required to start. Upload any invoice CSV or test safely with isolated sample data (live CSV uploader &amp; sandbox seeding unlock in Milestone 2).
+                Start immediately with your own spreadsheet or load 6 demo B2B clients and 12 realistic invoices to explore aging buckets and ledger workflows safely.
               </p>
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="rounded-lg border border-line bg-canvas p-4">
-                <h3 className="text-sm font-semibold text-ink">CSV Invoice Import</h3>
-                <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                  Map columns visually, preview validation warnings before committing, and roll back any batch atomically.
-                </p>
+              <div className="flex flex-col justify-between rounded-lg border border-line bg-canvas p-4">
+                <div>
+                  <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                    <Upload className="h-4 w-4 text-brand-600" />
+                    <span>CSV Invoice Import</span>
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                    Upload any accounting export, map columns visually, preview validation warnings before committing, and roll back any batch atomically.
+                  </p>
+                </div>
+                <Link
+                  to="/imports"
+                  className="mt-4 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-4 py-2 text-xs font-semibold text-ink hover:bg-slate-50"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  Open CSV Import Wizard
+                </Link>
               </div>
-              <div className="rounded-lg border border-line bg-canvas p-4">
-                <h3 className="text-sm font-semibold text-ink">Isolated Sample Workspace</h3>
-                <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                  Test aging buckets, payment promises, and AI drafts safely—sample records are hard-blocked from ever emailing real addresses.
-                </p>
+
+              <div className="flex flex-col justify-between rounded-lg border border-line bg-canvas p-4">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                      <FlaskConical className="h-4 w-4 text-amber-600" />
+                      <span>Isolated Sample Workspace</span>
+                    </div>
+                    {data.onboarding.has_sample_data ? (
+                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                        Loaded
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                    Seeds 6 clients and 12 invoices across all aging buckets (including partial payments &amp; a dispute). Hard-blocked from real emails and removable in one click.
+                  </p>
+                </div>
+
+                {data.onboarding.has_sample_data ? (
+                  <button
+                    type="button"
+                    disabled={clearSampleMutation.isPending}
+                    onClick={() => clearSampleMutation.mutate()}
+                    className="mt-4 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-60"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {clearSampleMutation.isPending ? 'Clearing sample data…' : 'Clear Sample Workspace'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={seedSampleMutation.isPending}
+                    onClick={() => seedSampleMutation.mutate()}
+                    className="mt-4 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+                  >
+                    <FlaskConical className="h-3.5 w-3.5" />
+                    {seedSampleMutation.isPending ? 'Seeding workspace…' : 'Load 12 Sample Invoices'}
+                  </button>
+                )}
               </div>
             </div>
+
             <div className="flex flex-wrap justify-end gap-3 pt-2">
               <button
                 type="button"

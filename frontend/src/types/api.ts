@@ -274,3 +274,82 @@ export interface InvoiceShowResponse {
   invoice: InvoiceItem;
   payments: PaymentLedgerItem[];
 }
+
+export type ImportBatchStatus =
+  | 'pending'
+  | 'previewed'
+  | 'processing'
+  | 'completed'
+  | 'failed'
+  | 'reverted';
+
+export type CsvMappingField =
+  | 'invoice_number'
+  | 'customer_name'
+  | 'customer_email'
+  | 'issue_date'
+  | 'due_date'
+  | 'total_amount'
+  | 'currency'
+  | 'external_reference'
+  | 'description';
+
+export type CsvColumnMapping = Record<CsvMappingField, string | null>;
+
+export interface ImportBatchSummary {
+  id: number;
+  filename: string;
+  status: ImportBatchStatus;
+  total_rows: number;
+  imported_rows?: number;
+  skipped_rows?: number;
+  failed_rows?: number;
+  uploaded_by?: string;
+  committed_at?: string | null;
+  reverted_at?: string | null;
+  created_at?: string | null;
+}
+
+export interface ImportUploadResponse {
+  batch: ImportBatchSummary;
+  headers: string[];
+  sample_rows: Record<string, string>[];
+  suggested_mapping: CsvColumnMapping;
+}
+
+export interface ImportPreviewSummary {
+  total_rows: number;
+  valid_rows: number;
+  skipped_rows: number;
+  failed_rows: number;
+  active_quota_remaining: number;
+  exceeds_quota: boolean;
+}
+
+export interface ImportPreviewRow {
+  row: number;
+  invoice_number: string;
+  customer_name: string;
+  customer_email: string | null;
+  issue_date: string;
+  due_date: string;
+  total_amount: string;
+  total_amount_display: string;
+  currency: string;
+  external_reference: string | null;
+  description: string | null;
+}
+
+export interface ImportIssue {
+  row: number;
+  type: 'error' | 'skipped';
+  field: string;
+  message: string;
+}
+
+export interface ImportPreviewResponse {
+  batch: ImportBatchSummary;
+  summary: ImportPreviewSummary;
+  preview_rows: ImportPreviewRow[];
+  errors: ImportIssue[];
+}

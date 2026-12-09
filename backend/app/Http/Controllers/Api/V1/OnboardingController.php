@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domains\Audit\Services\AuditLogger;
+use App\Domains\Onboarding\Services\SampleWorkspaceService;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Enums\OnboardingStep;
 use App\Support\Tenancy\TenantContext;
+use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -18,7 +20,52 @@ final class OnboardingController extends Controller
     public function __construct(
         private readonly TenantContext $tenantContext,
         private readonly AuditLogger $auditLogger,
+        private readonly SampleWorkspaceService $sampleWorkspaceService,
     ) {}
+
+    public function loadSampleData(Request $request): JsonResponse
+    {
+        $actor = $request->user();
+
+        if (! $actor instanceof User) {
+            abort(401);
+        }
+
+        try {
+            $counts = $this->sampleWorkspaceService->seed(
+                $this->tenantContext->organization(),
+                $actor,
+                $request,
+            );
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'message' => 'Sample workspace data loaded.',
+            'seeded' => $counts,
+        ], 201);
+    }
+
+    public function clearSampleData(Request $request): JsonResponse
+    {
+        $actor = $request->user();
+
+        if (! $actor instanceof User) {
+            abort(401);
+        }
+
+        $counts = $this->sampleWorkspaceService->clear(
+            $this->tenantContext->organization(),
+            $actor,
+            $request,
+        );
+
+        return response()->json([
+            'message' => 'Sample workspace data cleared.',
+            'removed' => $counts,
+        ]);
+    }
 
     public function state(): JsonResponse
     {

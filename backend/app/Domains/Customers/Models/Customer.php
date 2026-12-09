@@ -31,6 +31,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
+ * @property int|null $import_batch_id
  */
 class Customer extends Model
 {
@@ -53,6 +54,7 @@ class Customer extends Model
         'pause_reason',
         'is_sample',
         'notes',
+        'import_batch_id',
     ];
 
     /**

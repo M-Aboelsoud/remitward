@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Building2, LogOut, Menu, X } from 'lucide-react';
 import { NAVIGATION_DIVISIONS } from '../config/navigation';
 import { useAuth } from '../features/auth/authContext';
+import { SampleDataBanner } from '../components/finance/SampleDataBanner';
 
 const ROLE_LABELS: Record<string, string> = {
   owner: 'Owner',
@@ -190,6 +191,8 @@ export function AppShell() {
             ) : null}
           </div>
         </header>
+
+        <SampleDataBanner />
 
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <Outlet />

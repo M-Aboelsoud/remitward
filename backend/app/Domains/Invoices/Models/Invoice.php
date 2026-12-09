@@ -34,6 +34,7 @@ use Illuminate\Support\Carbon;
  * @property InvoiceSource $source
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property int|null $import_batch_id
  */
 class Invoice extends Model
 {
@@ -58,6 +59,7 @@ class Invoice extends Model
         'is_sample',
         'description',
         'source',
+        'import_batch_id',
     ];
 
     /**
