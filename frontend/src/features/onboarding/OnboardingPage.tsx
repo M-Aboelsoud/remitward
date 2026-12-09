@@ -534,6 +534,12 @@ export function OnboardingPage() {
             </div>
 
             <div className="flex flex-wrap justify-end gap-3 pt-2">
+              <Link
+                to="/queue"
+                className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-slate-50"
+              >
+                Open Live Approval Inbox
+              </Link>
               <button
                 type="button"
                 disabled={stepMutation.isPending}
@@ -543,6 +549,7 @@ export function OnboardingPage() {
                 Finish Setup &amp; Open Command Center
                 <CheckCircle2 className="h-4 w-4" />
               </button>
+              
             </div>
           </div>
         ) : null}

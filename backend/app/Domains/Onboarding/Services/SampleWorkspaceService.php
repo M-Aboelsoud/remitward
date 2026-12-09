@@ -7,6 +7,7 @@ namespace App\Domains\Onboarding\Services;
 use App\Domains\Audit\Services\AuditLogger;
 use App\Domains\Collections\Models\CollectionTask;
 use App\Domains\Collections\Models\Dispute;
+use App\Domains\Collections\Models\EmailMessage;
 use App\Domains\Collections\Models\PaymentPromise;
 use App\Domains\Customers\Models\Customer;
 use App\Domains\Invoices\Models\Invoice;
@@ -203,6 +204,11 @@ final class SampleWorkspaceService
                 ->where('organization_id', $organization->id)
                 ->where('is_sample', true)
                 ->pluck('id');
+
+            EmailMessage::query()
+                ->where('organization_id', $organization->id)
+                ->whereIn('invoice_id', $sampleInvoiceIds)
+                ->delete();
 
             if ($sampleInvoiceIds->isNotEmpty()) {
                 CollectionTask::query()

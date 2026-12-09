@@ -41,6 +41,13 @@ export function formatActionLabel(action: string): string {
     'promise.cancelled': 'Payment promise cancelled',
     'dispute.opened': 'Invoice dispute opened',
     'dispute.resolved': 'Invoice dispute closed',
+    'collection_task.draft_generated': 'AI collection draft generated',
+    'collection_task.draft_edited': 'Collection draft edited',
+    'collection_task.sent': 'Collection email approved & sent',
+    'email.reply_classified': 'Customer reply classified by AI',
+    'email.delivered': 'Collection email delivered',
+    'email.bounced': 'Collection email bounced',
+    'email.complained': 'Recipient marked spam complaint',
   };
 
   return map[action] ?? action.replaceAll('.', ' ');
@@ -83,6 +90,19 @@ export function formatDisputeReason(code: string): string {
     service_quality: 'Deliverable / Scope Question',
     already_paid: 'Client Claims Already Paid',
     other: 'Other Billing Issue',
+  };
+  return map[code] ?? code.replaceAll('_', ' ');
+}
+
+export function formatReplyClassification(code: string | null): string {
+  if (!code) return 'Unclassified';
+  const map: Record<string, string> = {
+    promise_to_pay: 'Promise to Pay',
+    dispute: 'Billing Dispute',
+    already_paid: 'Claims Already Paid',
+    request_invoice_copy: 'Invoice Copy Requested',
+    out_of_office: 'Out of Office',
+    other: 'General Reply',
   };
   return map[code] ?? code.replaceAll('_', ' ');
 }

@@ -23,6 +23,7 @@ import type {
 import { formatMoney, todayIsoDate } from '../../utils/format';
 import { useAuth, useCan } from '../auth/authContext';
 import { InvoiceCollectionsPanel } from './InvoiceCollectionsPanel';
+import { InvoiceCommunicationsPanel } from './InvoiceCommunicationsPanel';
 
 interface InvoiceListResponse {
   data: InvoiceItem[];
@@ -658,6 +659,12 @@ export function InvoicesPage() {
                     </div>
                   ) : null}
                   <InvoiceCollectionsPanel invoice={detail.invoice} onChanged={invalidateFinance}/>
+
+                  <InvoiceCommunicationsPanel
+                    key={detail.invoice.id}
+                    invoice={detail.invoice}
+                    onChanged={invalidateFinance}
+                  />
 
                   {/* Record Payment Form */}
                   {canPayCurrentInvoice ? (
