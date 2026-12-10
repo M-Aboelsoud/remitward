@@ -28,3 +28,39 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
+
+@media print {
+  @page {
+    size: auto;
+    margin: 14mm 12mm;
+
+    @top-left {
+      content: none;
+    }
+    @top-center {
+      content: none;
+    }
+    @top-right {
+      content: none;
+    }
+    @bottom-left {
+      content: none;
+    }
+    @bottom-center {
+      content: none;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 8.5pt;
+      color: #64748b;
+    }
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

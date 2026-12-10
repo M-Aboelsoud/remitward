@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains\Invoices\Services;
 
+use App\Domains\Ai\Models\AiEvent;
 use App\Domains\Audit\Models\AuditLog;
 use App\Domains\Collections\Models\CollectionTask;
 use App\Domains\Collections\Models\PaymentPromise;
@@ -191,6 +192,21 @@ final class ReceivablesAnalyticsService
             ])
             ->count();
 
+        $hasInvoices = Invoice::query()
+            ->where('organization_id', $organization->id)
+            ->exists();
+
+        $hasGeneratedDraft = AiEvent::query()
+            ->where('organization_id', $organization->id)
+            ->exists();
+
+        $hasRecordedPayment = Payment::query()
+            ->where('organization_id', $organization->id)
+            ->exists();
+
+        $hasPaymentInstructions = trim((string) ($organization->payment_instructions ?? '')) !== ''
+            || trim((string) ($organization->payment_link ?? '')) !== '';
+
         return [
             'currency' => $organization->default_currency,
             'timezone' => $organization->timezone,
@@ -212,6 +228,13 @@ final class ReceivablesAnalyticsService
             'aging_buckets' => $agingDistribution,
             'top_overdue_invoices' => array_slice($overdueItems, 0, 8),
             'recent_activity' => $recentActivity,
+            'quickstart' => [
+                'has_invoices' => $hasInvoices,
+                'has_generated_draft' => $hasGeneratedDraft,
+                'has_recorded_payment' => $hasRecordedPayment,
+                'has_payment_instructions' => $hasPaymentInstructions,
+                'has_sample_data' => $organization->has_sample_data,
+            ],
         ];
     }
 }

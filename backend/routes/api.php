@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AiCollectionsController;
+use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BillingController;
 use App\Http\Controllers\Api\V1\CollectionRuleController;
@@ -15,8 +16,10 @@ use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\OnboardingController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\PromiseController;
+use App\Http\Controllers\Api\V1\ReportsController;
 use App\Http\Controllers\Api\V1\ResendWebhookController;
 use App\Http\Controllers\Api\V1\TeamController;
+use App\Http\Controllers\Api\V1\WorkspaceSettingsController;
 use App\Support\Enums\Permission;
 use Illuminate\Support\Facades\Route;
 
@@ -68,6 +71,28 @@ Route::prefix('v1')->group(function (): void {
         // AR Command Center Analytics
         Route::get('/dashboard/summary', [DashboardController::class, 'summary'])
             ->middleware('permission:'.Permission::DashboardView->value);
+
+        // Workspace Settings & Branding
+        Route::get('/settings/workspace', [WorkspaceSettingsController::class, 'show'])
+            ->middleware('permission:'.Permission::DashboardView->value);
+        Route::patch('/settings/workspace', [WorkspaceSettingsController::class, 'update'])
+            ->middleware('permission:'.Permission::OrgSettingsWrite->value);
+        Route::post('/settings/workspace/logo', [WorkspaceSettingsController::class, 'uploadLogo'])
+            ->middleware('permission:'.Permission::OrgSettingsWrite->value);
+        Route::delete('/settings/workspace/logo', [WorkspaceSettingsController::class, 'deleteLogo'])
+            ->middleware('permission:'.Permission::OrgSettingsWrite->value);
+
+        // Full Filterable Audit Trail
+        Route::get('/audit-logs', [AuditLogController::class, 'index'])
+            ->middleware('permission:'.Permission::AuditView->value);
+
+        // Historical Reports, Customer Statements & CSV Export
+        Route::get('/reports/monthly-summary', [ReportsController::class, 'monthlySummary'])
+            ->middleware('permission:'.Permission::DashboardView->value);
+        Route::get('/reports/customers/{customerId}/statement', [ReportsController::class, 'customerStatement'])
+            ->middleware('permission:'.Permission::InvoicesView->value);
+        Route::get('/reports/export/aging-csv', [ReportsController::class, 'exportAgingCsv'])
+            ->middleware('permission:'.Permission::InvoicesView->value);
 
         // Collections Cadence & Task Queue
         Route::get('/collections/rules', [CollectionRuleController::class, 'index'])

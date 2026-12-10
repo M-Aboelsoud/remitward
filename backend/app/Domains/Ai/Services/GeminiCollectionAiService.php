@@ -84,6 +84,8 @@ final class GeminiCollectionAiService
             'tone' => $task->tone->value,
             'stage_name' => $task->rule->name ?? 'Payment Follow-Up',
             'description' => $invoice->description,
+            'payment_instructions' => $organization->payment_instructions,
+            'payment_link' => $organization->payment_link,
         ];
 
         $driver = (string) config('remitward.ai.driver', 'template');
@@ -391,7 +393,7 @@ Rules:
 - Match the requested tone ({$facts['tone']}) strictly without being rude or robotic.
 - Keep the email plain text, crisp, under 160 words, with a clear call to action asking for payment confirmation or remittance status.
 - Return STRICT JSON with exactly three string keys: "subject", "body", and "rationale" (1 short sentence explaining your tone/framing choice).
-
+- If "payment_instructions" or "payment_link" is non-null in the JSON facts, include those exact settlement instructions concisely near the closing.
 VERIFIED INVOICE FACTS:
 {$encodedFacts}
 PROMPT;
@@ -426,6 +428,14 @@ PROMPT;
      */
     private function buildFallbackDraft(array $facts, CollectionTone $tone): array
     {
+        $paymentLines = [];
+        if (is_string($facts['payment_instructions'] ?? null) && trim($facts['payment_instructions']) !== '') {
+            $paymentLines[] = 'Payment details: '.trim($facts['payment_instructions']);
+        }
+        if (is_string($facts['payment_link'] ?? null) && trim($facts['payment_link']) !== '') {
+            $paymentLines[] = 'Online payment link: '.trim($facts['payment_link']);
+        }
+        $settlementBlock = $paymentLines !== [] ? "\n\n".implode("\n", $paymentLines) : '';
         $inv = (string) $facts['invoice_number'];
         $amount = "{$facts['currency']} {$facts['outstanding_amount']}";
         $due = (string) $facts['due_date'];
@@ -436,17 +446,17 @@ PROMPT;
         return match ($tone) {
             CollectionTone::Friendly => [
                 'subject' => "Friendly reminder: Invoice {$inv} ({$amount}) due {$due}",
-                'body' => "Hi {$contact},\n\nHope your week is going well. This is a quick courtesy reminder that invoice {$inv} for {$amount} is scheduled for payment on {$due}.\n\nIf you need a copy of the invoice or any supporting paperwork ahead of your payment run, just reply directly to this email.\n\nBest regards,\n{$sender}",
+                'body' => "Hi {$contact},\n\nHope your week is going well. This is a quick courtesy reminder that invoice {$inv} for {$amount} is scheduled for payment on {$due}.\n\nIf you need a copy of the invoice or any supporting paperwork ahead of your payment run, just reply directly to this email.{$settlementBlock}\n\nBest regards,\n{$sender}",
                 'rationale' => 'Warm pre-due courtesy check-in designed to surface missing paperwork before the due date.',
             ],
             CollectionTone::Professional => [
                 'subject' => "Payment follow-up: Invoice {$inv} ({$amount})",
-                'body' => "Hello {$contact},\n\nI am writing to follow up on invoice {$inv} for {$amount}, which was due on {$due}".($daysOverdue > 0 ? " ({$daysOverdue} days ago)" : '').".\n\nCould you please confirm the scheduled payment date or share remittance details if payment has already been initiated?\n\nThank you,\n{$sender}",
+                'body' => "Hello {$contact},\n\nI am writing to follow up on invoice {$inv} for {$amount}, which was due on {$due}".($daysOverdue > 0 ? " ({$daysOverdue} days ago)" : '').".\n\nCould you please confirm the scheduled payment date or share remittance details if payment has already been initiated?{$settlementBlock}\n\nThank you,\n{$sender}",
                 'rationale' => 'Clear, neutral B2B accounts payable follow-up requesting either a remittance date or confirmation.',
             ],
             CollectionTone::Firm => [
                 'subject' => "Action required: Overdue Invoice {$inv} — {$amount}",
-                'body' => "Hello {$contact},\n\nOur records show invoice {$inv} for {$amount} remains unpaid {$daysOverdue} days past its {$due} due date.\n\nPlease prioritize settlement this week and reply with the expected wire date or remittance confirmation. If there is a billing query holding up approval, let us know immediately so we can resolve it.\n\nRegards,\n{$sender}",
+                'body' => "Hello {$contact},\n\nOur records show invoice {$inv} for {$amount} remains unpaid {$daysOverdue} days past its {$due} due date.\n\nPlease prioritize settlement this week and reply with the expected wire date or remittance confirmation. If there is a billing query holding up approval, let us know immediately so we can resolve it.{$settlementBlock}\n\nRegards,\n{$sender}",
                 'rationale' => 'Firm overdue reminder emphasizing immediate settlement while inviting rapid dispute resolution.',
             ],
             CollectionTone::Escalation => [

@@ -15,6 +15,9 @@ import { CsvImportPage } from './features/imports/CsvImportPage';
 import { CollectionsQueuePage } from './features/collections/CollectionsQueuePage';
 import { CollectionRulesPage } from './features/collections/CollectionRulesPage';
 import { PromisesAndDisputesPage } from './features/collections/PromisesAndDisputesPage';
+import { AuditLogPage } from './features/audit/AuditLogPage';
+import { ReportsPage } from './features/reports/ReportsPage';
+import { WorkspaceSettingsPage } from './features/settings/WorkspaceSettingsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -48,6 +51,9 @@ export function App() {
                 <Route path="/queue" element={<CollectionsQueuePage />} />
                 <Route path="/collections/rules" element={<CollectionRulesPage />} />
                 <Route path="/collections/cases" element={<PromisesAndDisputesPage />} />
+                <Route path="/reports" element={<ReportsPage />} />
+                <Route path="/audit-logs" element={<AuditLogPage />} />
+                <Route path="/settings" element={<WorkspaceSettingsPage />} />
               </Route>
             </Route>
 
