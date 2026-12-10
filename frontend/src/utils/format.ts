@@ -48,6 +48,9 @@ export function formatActionLabel(action: string): string {
     'email.delivered': 'Collection email delivered',
     'email.bounced': 'Collection email bounced',
     'email.complained': 'Recipient marked spam complaint',
+    'organization.settings_updated': 'Workspace profile & payment details updated',
+    'organization.logo_updated': 'Company logo uploaded',
+    'organization.logo_removed': 'Company logo removed',
   };
 
   return map[action] ?? action.replaceAll('.', ' ');

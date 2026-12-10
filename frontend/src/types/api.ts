@@ -185,6 +185,13 @@ export interface DashboardSummaryResponse {
   aging_buckets: AgingBucket[];
   top_overdue_invoices: TopOverdueInvoice[];
   recent_activity: RecentAuditItem[];
+  quickstart: {
+    has_invoices: boolean;
+    has_generated_draft: boolean;
+    has_recorded_payment: boolean;
+    has_payment_instructions: boolean;
+    has_sample_data: boolean;
+  };
 }
 
 export interface CustomerListItem {
@@ -521,4 +528,102 @@ export interface EmailMessageItem {
   ai_summary: string | null;
   ai_extracted: EmailExtractedData | null;
   created_at: string | null;
+}
+
+export interface WorkspaceProfile {
+  id: number;
+  name: string;
+  slug: string;
+  logo_url: string | null;
+  business_type: string | null;
+  description: string | null;
+  tax_id: string | null;
+  country: string;
+  default_currency: string;
+  timezone: string;
+  sender_name: string | null;
+  reply_to_email: string | null;
+  payment_instructions: string | null;
+  payment_link: string | null;
+}
+
+export interface AuditLogEntry {
+  id: number;
+  action: string;
+  actor_type: 'user' | 'system' | 'ai';
+  actor_name: string;
+  actor_email: string | null;
+  entity_type: string;
+  entity_id: number | null;
+  before_data: Record<string, unknown> | null;
+  after_data: Record<string, unknown> | null;
+  ip_address: string | null;
+  created_at: string;
+}
+
+export interface MonthlyReportPoint {
+  month: string;
+  label: string;
+  invoiced_amount: string;
+  collected_amount: string;
+  net_gap: string;
+  invoice_count: number;
+  payment_count: number;
+  collection_rate_percent: number;
+}
+
+export interface MonthlyReportResponse {
+  currency: string;
+  months: number;
+  period_start: string;
+  period_end: string;
+  totals: {
+    invoiced_amount: string;
+    collected_amount: string;
+    net_gap: string;
+    current_outstanding: string;
+    collection_rate_percent: number;
+  };
+  series: MonthlyReportPoint[];
+}
+
+export interface CustomerStatementEntry {
+  date: string;
+  type: string;
+  reference: string;
+  description: string;
+  debit: string;
+  credit: string;
+  running_balance: string;
+}
+
+export interface CustomerStatementResponse {
+  generated_at: string;
+  period_from: string | null;
+  period_to: string | null;
+  organization: {
+    name: string;
+    logo_url: string | null;
+    tax_id: string | null;
+    reply_to_email: string | null;
+    payment_instructions: string | null;
+    payment_link: string | null;
+  };
+  customer: {
+    id: number;
+    company_name: string;
+    contact_name: string | null;
+    email: string | null;
+    billing_address: string | null;
+    currency: string;
+    payment_terms_days: number;
+  };
+  summary: {
+    currency: string;
+    opening_balance: string;
+    total_invoiced: string;
+    total_paid: string;
+    closing_balance: string;
+  };
+  entries: CustomerStatementEntry[];
 }

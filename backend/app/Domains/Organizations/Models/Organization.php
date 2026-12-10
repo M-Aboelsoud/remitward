@@ -28,6 +28,11 @@ use Illuminate\Support\Carbon;
  * @property bool $has_sample_data
  * @property string|null $sender_name
  * @property string|null $reply_to_email
+ * @property string|null $logo_path
+ * @property string|null $description
+ * @property string|null $tax_id
+ * @property string|null $payment_instructions
+ * @property string|null $payment_link
  */
 class Organization extends Model
 {
@@ -46,6 +51,11 @@ class Organization extends Model
         'has_sample_data',
         'sender_name',
         'reply_to_email',
+        'logo_path',
+        'description',
+        'tax_id',
+        'payment_instructions',
+        'payment_link',
     ];
 
     /**

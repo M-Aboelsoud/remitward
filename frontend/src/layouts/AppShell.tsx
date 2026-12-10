@@ -143,7 +143,7 @@ export function AppShell() {
   return (
     <div className="min-h-screen bg-canvas">
       {/* Desktop Fixed Rail */}
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:w-64 lg:border-r lg:border-line">
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:w-64 lg:border-r lg:border-line print:hidden">
         {renderSidebarContent()}
       </aside>
 
@@ -163,7 +163,7 @@ export function AppShell() {
       {/* Main Content Wrapper */}
       <div className="flex min-h-screen flex-col lg:pl-64">
         {/* Sticky Utility Top Bar */}
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 backdrop-blur-xs sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 backdrop-blur-xs sm:px-6 lg:px-8 print:hidden">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -194,7 +194,7 @@ export function AppShell() {
 
         <SampleDataBanner />
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:p-0">
           <Outlet />
         </main>
       </div>
