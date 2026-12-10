@@ -20,7 +20,7 @@ export function TeamSettingsPage() {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<OrganizationRole>('finance');
   const [error, setError] = useState<string | null>(null);
-  const [latestToken, setLatestToken] = useState<string | null>(null);
+  const [latestInvite, setLatestInvite] = useState<TeamInvitation | null>(null);
   const [copied, setCopied] = useState(false);
 
   const { data, isLoading } = useQuery({
@@ -43,7 +43,7 @@ export function TeamSettingsPage() {
     onSuccess: (invitation) => {
       setError(null);
       setEmail('');
-      setLatestToken(invitation.invite_token ?? null);
+      setLatestInvite(invitation);
       queryClient.invalidateQueries({ queryKey: ['team', activeOrganization?.id] });
     },
     onError: (err) => setError(getApiErrorMessage(err)),
@@ -76,9 +76,15 @@ export function TeamSettingsPage() {
     inviteMutation.mutate();
   };
 
-  const handleCopyToken = async () => {
-    if (!latestToken) return;
-    await navigator.clipboard.writeText(latestToken);
+  const inviteLink =
+  latestInvite?.invite_url ??
+  (latestInvite?.invite_token
+    ? `${window.location.origin}/accept-invite?token=${latestInvite.invite_token}`
+    : null);
+
+  const handleCopyInviteLink = async () => {
+    if (!inviteLink) return;
+    await navigator.clipboard.writeText(inviteLink);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -99,22 +105,26 @@ export function TeamSettingsPage() {
         </div>
       ) : null}
 
-      {latestToken ? (
-        <div className="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <div className="text-sm font-semibold text-emerald-900">Invitation created</div>
-            <p className="mt-0.5 truncate font-mono text-xs text-emerald-800">Token: {latestToken}</p>
-          </div>
-          <button
-            type="button"
-            onClick={handleCopyToken}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md border border-emerald-300 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
-          >
-            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-            {copied ? 'Copied' : 'Copy Token'}
-          </button>
-        </div>
-      ) : null}
+      {inviteLink ? (
+     <div className="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+       <div className="min-w-0">
+         <div className="text-sm font-semibold text-emerald-900">
+           Invitation created for {latestInvite?.email}
+         </div>
+         <p className="mt-0.5 truncate font-mono text-xs text-emerald-800">{inviteLink}</p>
+       </div>
+       <button
+         type="button"
+         onClick={() => {
+           void handleCopyInviteLink();
+         }}
+         className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md border border-emerald-300 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
+       >
+         {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+         {copied ? 'Copied Link' : 'Copy Invite Link'}
+       </button>
+     </div>
+   ) : null}
 
       {/* Invite Form */}
       <form

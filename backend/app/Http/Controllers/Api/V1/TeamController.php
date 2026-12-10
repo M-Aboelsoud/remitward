@@ -17,8 +17,12 @@ use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+use Throwable;
 
 final class TeamController extends Controller
 {
@@ -130,6 +134,31 @@ final class TeamController extends Controller
             request: $request,
         );
 
+        $frontendUrl = rtrim((string) config('remitward.frontend_url', 'http://localhost:5173'), '/');
+        $inviteUrl = "{$frontendUrl}/accept-invite?token={$plainToken}";
+
+        if (config('remitward.mail.driver') === 'resend') {
+            $apiKey = config('remitward.mail.resend_api_key');
+
+            if (is_string($apiKey) && trim($apiKey) !== '') {
+                $fromEmail = (string) config('remitward.mail.default_from_email', 'billing@remitward.com');
+                $fromName = (string) config('remitward.mail.default_from_name', 'RemitWard');
+
+                try {
+                    Http::timeout(10)
+                        ->withToken($apiKey)
+                        ->post('https://api.resend.com/emails', [
+                            'from' => "{$fromName} <{$fromEmail}>",
+                            'to' => [$email],
+                            'subject' => "You're invited to join {$organization->name} on RemitWard",
+                            'text' => "Hello,\n\n{$actor->name} invited you to join {$organization->name} on RemitWard as {$targetRole->value}.\n\nAccept your invitation here:\n{$inviteUrl}\n\nThis invitation expires in 7 days.",
+                        ]);
+                } catch (Throwable) {
+                    // Non-blocking: invite URL is also returned directly to the workspace UI
+                }
+            }
+        }
+
         return response()->json([
             'invitation' => [
                 'id' => $invitation->id,
@@ -137,6 +166,125 @@ final class TeamController extends Controller
                 'role' => $invitation->role->value,
                 'expires_at' => $invitation->expires_at,
                 'invite_token' => $plainToken,
+                'invite_url' => $inviteUrl,
+            ],
+        ], 201);
+    }
+
+    public function previewInvitation(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'token' => ['required', 'string', 'min:16'],
+        ]);
+
+        /** @var OrganizationInvitation|null $invitation */
+        $invitation = OrganizationInvitation::withoutGlobalScope(OrganizationScope::class)
+            ->with('organization')
+            ->where('token_hash', hash('sha256', $validated['token']))
+            ->first();
+
+        if ($invitation === null || ! $invitation->isPending() || ! $invitation->organization instanceof Organization) {
+            return response()->json([
+                'message' => 'This invitation link is invalid or has expired.',
+            ], 404);
+        }
+
+        $email = strtolower($invitation->email);
+        $userExists = User::query()->where('email', $email)->exists();
+
+        return response()->json([
+            'invitation' => [
+                'email' => $email,
+                'role' => $invitation->role->value,
+                'expires_at' => $invitation->expires_at->toIso8601String(),
+                'user_exists' => $userExists,
+                'organization' => [
+                    'id' => $invitation->organization->id,
+                    'name' => $invitation->organization->name,
+                    'slug' => $invitation->organization->slug,
+                ],
+            ],
+        ]);
+    }
+
+    public function acceptInvitationNewUser(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'token' => ['required', 'string', 'min:16'],
+            'name' => ['required', 'string', 'min:2', 'max:120'],
+            'password' => ['required', 'string', Password::min(8), 'confirmed'],
+        ]);
+
+        /** @var OrganizationInvitation|null $invitation */
+        $invitation = OrganizationInvitation::withoutGlobalScope(OrganizationScope::class)
+            ->with('organization')
+            ->where('token_hash', hash('sha256', $validated['token']))
+            ->first();
+
+        if ($invitation === null || ! $invitation->isPending() || ! $invitation->organization instanceof Organization) {
+            return response()->json([
+                'message' => 'This invitation link is invalid or has expired.',
+            ], 404);
+        }
+
+        $email = strtolower($invitation->email);
+
+        if (User::query()->where('email', $email)->exists()) {
+            return response()->json([
+                'message' => 'An account already exists for this email. Please sign in to accept the invitation.',
+            ], 422);
+        }
+
+        $organization = $invitation->organization;
+
+        /** @var array{user: User, token: string} $created */
+        $created = DB::transaction(function () use ($organization, $invitation, $email, $validated, $request): array {
+            $user = User::query()->create([
+                'name' => trim($validated['name']),
+                'email' => $email,
+                'password' => Hash::make($validated['password']),
+            ]);
+
+            $user->forceFill(['email_verified_at' => now()])->save();
+
+            $organization->users()->attach($user->id, [
+                'role' => $invitation->role->value,
+                'joined_at' => now(),
+            ]);
+
+            $invitation->forceFill(['accepted_at' => now()])->save();
+
+            $this->auditLogger->log(
+                organizationId: $organization->id,
+                action: 'team.invitation.accepted',
+                entityType: 'organization_invitation',
+                entityId: $invitation->id,
+                afterData: [
+                    'user_id' => $user->id,
+                    'role' => $invitation->role->value,
+                    'new_account' => true,
+                ],
+                userId: $user->id,
+                request: $request,
+            );
+
+            $plainToken = $user->createToken('auth_token')->plainTextToken;
+
+            return ['user' => $user, 'token' => $plainToken];
+        });
+
+        return response()->json([
+            'token' => $created['token'],
+            'user' => [
+                'id' => $created['user']->id,
+                'name' => $created['user']->name,
+                'email' => $created['user']->email,
+            ],
+            'organization' => [
+                'id' => $organization->id,
+                'name' => $organization->name,
+                'slug' => $organization->slug,
+                'role' => $invitation->role->value,
             ],
         ], 201);
     }

@@ -29,6 +29,12 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/auth/login', [AuthController::class, 'login']);
     Route::get('/billing/plans', [BillingController::class, 'plans']);
 
+    // Public Team Invitation Preview & Onboarding
+    Route::get('/invitations/preview', [TeamController::class, 'previewInvitation'])
+        ->middleware('throttle:30,1');
+    Route::post('/invitations/accept-new', [TeamController::class, 'acceptInvitationNewUser'])
+        ->middleware('throttle:15,1');
+
     // Public signed webhook endpoint (outside auth:sanctum)
     Route::post('/webhooks/resend', [ResendWebhookController::class, 'handle']);
 

@@ -110,6 +110,7 @@ export interface TeamInvitation {
   role: OrganizationRole;
   expires_at: string;
   invite_token?: string;
+  invite_url?: string;
 }
 
 export interface TeamResponse {
@@ -626,4 +627,16 @@ export interface CustomerStatementResponse {
     closing_balance: string;
   };
   entries: CustomerStatementEntry[];
+}
+
+export interface InvitationPreview {
+  email: string;
+  role: OrganizationRole;
+  expires_at: string;
+  user_exists: boolean;
+  organization: {
+    id: number;
+    name: string;
+    slug: string;
+  };
 }
