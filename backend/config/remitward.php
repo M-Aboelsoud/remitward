@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return [
+    'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
     'ai' => [
         // Supported: 'template' (deterministic local/CI fallback) | 'gemini' (live Gemini REST API)
         'driver' => env('REMITWARD_AI_DRIVER', 'template'),

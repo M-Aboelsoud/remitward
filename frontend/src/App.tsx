@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './features/auth/AuthProvider';
 import { GuestOnly, RequireAuth } from './features/auth/AuthGuard';
@@ -18,6 +18,13 @@ import { PromisesAndDisputesPage } from './features/collections/PromisesAndDispu
 import { AuditLogPage } from './features/audit/AuditLogPage';
 import { ReportsPage } from './features/reports/ReportsPage';
 import { WorkspaceSettingsPage } from './features/settings/WorkspaceSettingsPage';
+import { PublicLayout } from './layouts/PublicLayout';
+import { LandingPage } from './features/public/LandingPage';
+import { LegalPage } from './features/public/LegalPage';
+import { PricingPage } from './features/public/PricingPage';
+import { SecurityPage } from './features/public/SecurityPage';
+import { ContactPage } from './features/public/ContactPage';
+import { AcceptInvitePage } from './features/auth/AcceptInvitePage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -57,7 +64,16 @@ export function App() {
               </Route>
             </Route>
 
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            {/* Public Marketing & Trust Routes */}
+          <Route element={<PublicLayout />}>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/security" element={<SecurityPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/terms" element={<LegalPage variant="terms" />} />
+          <Route path="/privacy" element={<LegalPage variant="privacy" />} />
+          <Route path="/accept-invite" element={<AcceptInvitePage />} />
+          </Route>
           </Routes>
         </AuthProvider>
       </BrowserRouter>
