@@ -51,6 +51,8 @@ export function formatActionLabel(action: string): string {
     'organization.settings_updated': 'Workspace profile & payment details updated',
     'organization.logo_updated': 'Company logo uploaded',
     'organization.logo_removed': 'Company logo removed',
+    'team.invitation.revoked': 'Team invitation revoked',
+    'team.invitation.resent': 'Team invitation resent',
   };
 
   return map[action] ?? action.replaceAll('.', ' ');

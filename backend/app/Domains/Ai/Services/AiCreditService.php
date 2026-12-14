@@ -23,7 +23,7 @@ final class AiCreditService
      */
     public function usage(Organization $organization): array
     {
-        $limit = max(0, (int) $this->entitlements->get($organization, 'monthly_ai_credits', 150));
+        $limit = max(0, (int) $this->entitlements->get($organization, 'monthly_ai_credits', 50));
         $monthStartUtc = Carbon::now($organization->timezone)->startOfMonth()->utc();
 
         $used = (int) AiEvent::query()

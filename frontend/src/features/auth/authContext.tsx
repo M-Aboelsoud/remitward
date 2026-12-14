@@ -9,6 +9,7 @@ export interface RegisterPayload {
   organization_name: string;
   timezone: string;
   default_currency: string;
+  accepted_terms: boolean;
 }
 
 export interface AuthContextValue {

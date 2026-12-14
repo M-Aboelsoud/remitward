@@ -12,17 +12,16 @@ use App\Domains\Organizations\Models\OrganizationMembership;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Enums\OrganizationRole;
+use App\Support\Mail\TransactionalMailService;
 use App\Support\Tenancy\OrganizationScope;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
-use Throwable;
 
 final class TeamController extends Controller
 {
@@ -30,6 +29,7 @@ final class TeamController extends Controller
         private readonly TenantContext $tenantContext,
         private readonly EntitlementService $entitlements,
         private readonly AuditLogger $auditLogger,
+        private readonly TransactionalMailService $mailService,
     ) {}
 
     public function index(): JsonResponse
@@ -37,7 +37,7 @@ final class TeamController extends Controller
         $organization = $this->tenantContext->organization();
 
         $members = OrganizationMembership::query()
-            ->with('user:id,name,email,last_login_at')
+            ->with('user:id,name,email,job_title,avatar_path,last_login_at')
             ->where('organization_id', $organization->id)
             ->orderBy('joined_at')
             ->get()
@@ -45,6 +45,10 @@ final class TeamController extends Controller
                 'user_id' => $m->user_id,
                 'name' => $m->user?->name,
                 'email' => $m->user?->email,
+                'job_title' => $m->user?->job_title,
+                'avatar_url' => $m->user?->avatar_path !== null
+                    ? asset('storage/'.ltrim($m->user->avatar_path, '/'))
+                    : null,
                 'role' => $m->role->value,
                 'joined_at' => $m->joined_at,
                 'last_login_at' => $m->user?->last_login_at,
@@ -59,12 +63,14 @@ final class TeamController extends Controller
                 'id' => $inv->id,
                 'email' => $inv->email,
                 'role' => $inv->role->value,
-                'expires_at' => $inv->expires_at,
+                'expires_at' => $inv->expires_at->toIso8601String(),
+                'created_at' => $inv->created_at?->toIso8601String(),
             ]);
 
         return response()->json([
             'members' => $members,
             'invitations' => $invitations,
+            'roles_matrix' => OrganizationRole::matrix(),
         ]);
     }
 
@@ -134,30 +140,21 @@ final class TeamController extends Controller
             request: $request,
         );
 
-        $frontendUrl = rtrim((string) config('remitward.frontend_url', 'http://localhost:5173'), '/');
+        $frontendUrl = rtrim(
+            (string) config('remitward.frontend_url', 'http://localhost:5173'),
+            '/'
+        );
+
         $inviteUrl = "{$frontendUrl}/accept-invite?token={$plainToken}";
 
-        if (config('remitward.mail.driver') === 'resend') {
-            $apiKey = config('remitward.mail.resend_api_key');
-
-            if (is_string($apiKey) && trim($apiKey) !== '') {
-                $fromEmail = (string) config('remitward.mail.default_from_email', 'billing@remitward.com');
-                $fromName = (string) config('remitward.mail.default_from_name', 'RemitWard');
-
-                try {
-                    Http::timeout(10)
-                        ->withToken($apiKey)
-                        ->post('https://api.resend.com/emails', [
-                            'from' => "{$fromName} <{$fromEmail}>",
-                            'to' => [$email],
-                            'subject' => "You're invited to join {$organization->name} on RemitWard",
-                            'text' => "Hello,\n\n{$actor->name} invited you to join {$organization->name} on RemitWard as {$targetRole->value}.\n\nAccept your invitation here:\n{$inviteUrl}\n\nThis invitation expires in 7 days.",
-                        ]);
-                } catch (Throwable) {
-                    // Non-blocking: invite URL is also returned directly to the workspace UI
-                }
-            }
-        }
+        $this->mailService->send(
+            toEmail: $email,
+            subject: "You're invited to join {$organization->name} on RemitWard",
+            heading: "Join {$organization->name} on RemitWard",
+            bodyText: "Hello,\n\n{$actor->name} invited you to join {$organization->name} as {$targetRole->label()}.\n\nThis invitation expires in 7 days.",
+            ctaLabel: 'Accept Workspace Invitation',
+            ctaUrl: $inviteUrl,
+        );
 
         return response()->json([
             'invitation' => [
@@ -169,6 +166,116 @@ final class TeamController extends Controller
                 'invite_url' => $inviteUrl,
             ],
         ], 201);
+    }
+
+    public function revokeInvitation(Request $request, int $invitationId): JsonResponse
+    {
+        $actor = $request->user();
+
+        if (! $actor instanceof User) {
+            abort(401);
+        }
+
+        $organization = $this->tenantContext->organization();
+        $actorRole = $this->tenantContext->role();
+
+        /** @var OrganizationInvitation|null $invitation */
+        $invitation = OrganizationInvitation::query()
+            ->whereNull('accepted_at')
+            ->whereKey($invitationId)
+            ->first();
+
+        if ($invitation === null) {
+            return response()->json(['message' => 'Pending invitation not found.'], 404);
+        }
+
+        if ($invitation->role === OrganizationRole::Owner && $actorRole !== OrganizationRole::Owner) {
+            return response()->json([
+                'message' => 'Only an Owner can revoke an Owner invitation.',
+            ], 403);
+        }
+
+        $before = ['email' => $invitation->email, 'role' => $invitation->role->value];
+        $invitation->delete();
+
+        $this->auditLogger->log(
+            organizationId: $organization->id,
+            action: 'team.invitation.revoked',
+            entityType: 'organization_invitation',
+            entityId: $invitationId,
+            beforeData: $before,
+            userId: $actor->id,
+            request: $request,
+        );
+
+        return response()->json(['message' => 'Invitation revoked and team seat freed.']);
+    }
+
+    public function resendInvitation(Request $request, int $invitationId): JsonResponse
+    {
+        $actor = $request->user();
+
+        if (! $actor instanceof User) {
+            abort(401);
+        }
+
+        $organization = $this->tenantContext->organization();
+        $actorRole = $this->tenantContext->role();
+
+        /** @var OrganizationInvitation|null $invitation */
+        $invitation = OrganizationInvitation::query()
+            ->whereNull('accepted_at')
+            ->whereKey($invitationId)
+            ->first();
+
+        if ($invitation === null) {
+            return response()->json(['message' => 'Pending invitation not found.'], 404);
+        }
+
+        if ($invitation->role === OrganizationRole::Owner && $actorRole !== OrganizationRole::Owner) {
+            return response()->json([
+                'message' => 'Only an Owner can resend an Owner invitation.',
+            ], 403);
+        }
+
+        $plainToken = Str::random(48);
+        $invitation->forceFill([
+            'token_hash' => hash('sha256', $plainToken),
+            'expires_at' => now()->addDays(7),
+        ])->save();
+
+        $frontendUrl = rtrim((string) config('remitward.frontend_url', 'http://localhost:5173'), '/');
+        $inviteUrl = "{$frontendUrl}/accept-invite?token={$plainToken}";
+
+        $this->mailService->send(
+            toEmail: $invitation->email,
+            subject: "Reminder: You're invited to join {$organization->name} on RemitWard",
+            heading: "Join {$organization->name} on RemitWard",
+            bodyText: "Hello,\n\n{$actor->name} re-sent your invitation to join {$organization->name} as {$invitation->role->label()}.\n\nThis refreshed link expires in 7 days.",
+            ctaLabel: 'Accept Workspace Invitation',
+            ctaUrl: $inviteUrl,
+        );
+
+        $this->auditLogger->log(
+            organizationId: $organization->id,
+            action: 'team.invitation.resent',
+            entityType: 'organization_invitation',
+            entityId: $invitation->id,
+            afterData: ['email' => $invitation->email, 'role' => $invitation->role->value],
+            userId: $actor->id,
+            request: $request,
+        );
+
+        return response()->json([
+            'invitation' => [
+                'id' => $invitation->id,
+                'email' => $invitation->email,
+                'role' => $invitation->role->value,
+                'expires_at' => $invitation->expires_at->toIso8601String(),
+                'invite_token' => $plainToken,
+                'invite_url' => $inviteUrl,
+            ],
+        ]);
     }
 
     public function previewInvitation(Request $request): JsonResponse
@@ -213,6 +320,7 @@ final class TeamController extends Controller
             'token' => ['required', 'string', 'min:16'],
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'password' => ['required', 'string', Password::min(8), 'confirmed'],
+            'accepted_terms' => ['sometimes', 'accepted'],
         ]);
 
         /** @var OrganizationInvitation|null $invitation */
@@ -243,6 +351,7 @@ final class TeamController extends Controller
                 'name' => trim($validated['name']),
                 'email' => $email,
                 'password' => Hash::make($validated['password']),
+                'terms_accepted_at' => ($validated['accepted_terms'] ?? false) ? now() : null,
             ]);
 
             $user->forceFill(['email_verified_at' => now()])->save();

@@ -38,7 +38,7 @@ test('register creates user, organization, owner membership, and starter trial s
         ->getJson('/api/v1/billing/entitlements')
         ->assertOk()
         ->assertJsonPath('subscription.plan_code', 'starter')
-        ->assertJsonPath('entitlements.max_active_invoices', 50);
+        ->assertJsonPath('entitlements.max_active_invoices', 10);
 });
 
 test('4-tier RBAC enforces settings and team permissions strictly', function (): void {

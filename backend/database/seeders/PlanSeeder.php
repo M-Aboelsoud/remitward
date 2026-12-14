@@ -15,13 +15,13 @@ class PlanSeeder extends Seeder
             [
                 'code' => 'starter',
                 'name' => 'Starter',
-                'monthly_price_cents' => 4900,
+                'monthly_price_cents' => 0,
                 'currency' => 'USD',
                 'is_public' => true,
                 'entitlements_json' => [
-                    'max_active_invoices' => 50,
+                    'max_active_invoices' => 10,
                     'max_team_seats' => 2,
-                    'monthly_ai_credits' => 150,
+                    'monthly_ai_credits' => 50,
                     'custom_sending_domain' => false,
                     'api_access' => false,
                 ],

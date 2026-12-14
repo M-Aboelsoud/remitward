@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BillingController;
 use App\Http\Controllers\Api\V1\CollectionRuleController;
 use App\Http\Controllers\Api\V1\CollectionTaskController;
+use App\Http\Controllers\Api\V1\ContactController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DisputeController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Api\V1\ImportController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\OnboardingController;
 use App\Http\Controllers\Api\V1\OrganizationController;
+use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\PromiseController;
 use App\Http\Controllers\Api\V1\ReportsController;
 use App\Http\Controllers\Api\V1\ResendWebhookController;
@@ -28,6 +30,18 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/auth/register', [AuthController::class, 'register']);
     Route::post('/auth/login', [AuthController::class, 'login']);
     Route::get('/billing/plans', [BillingController::class, 'plans']);
+
+    // Password Recovery & Email Verification
+    Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword'])
+        ->middleware('throttle:5,10');
+    Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])
+        ->middleware('throttle:10,10');
+    Route::post('/auth/verify-email', [AuthController::class, 'verifyEmail'])
+        ->middleware('throttle:20,10');
+
+    // Public Contact Desk (Anti-Spam Throttled)
+    Route::post('/contact', [ContactController::class, 'submit'])
+        ->middleware('throttle:5,10');
 
     // Public Team Invitation Preview & Onboarding
     Route::get('/invitations/preview', [TeamController::class, 'previewInvitation'])
@@ -43,6 +57,16 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::post('/invitations/accept', [TeamController::class, 'acceptInvitation']);
+
+        Route::post('/auth/verification/resend', [AuthController::class, 'resendVerification'])
+            ->middleware('throttle:5,10');
+        Route::post('/organizations', [AuthController::class, 'createOrganization']);
+
+        Route::get('/profile', [ProfileController::class, 'show']);
+        Route::patch('/profile', [ProfileController::class, 'update']);
+        Route::post('/profile/avatar', [ProfileController::class, 'uploadAvatar']);
+        Route::delete('/profile/avatar', [ProfileController::class, 'deleteAvatar']);
+        Route::put('/profile/password', [ProfileController::class, 'updatePassword']);
     });
 
     // Tenant-scoped authenticated routes (requires X-Organization-Id)
@@ -77,6 +101,11 @@ Route::prefix('v1')->group(function (): void {
         // AR Command Center Analytics
         Route::get('/dashboard/summary', [DashboardController::class, 'summary'])
             ->middleware('permission:'.Permission::DashboardView->value);
+
+        Route::delete('/team/invitations/{invitationId}', [TeamController::class, 'revokeInvitation'])
+            ->middleware('permission:'.Permission::TeamManage->value);
+        Route::post('/team/invitations/{invitationId}/resend', [TeamController::class, 'resendInvitation'])
+            ->middleware('permission:'.Permission::TeamManage->value);
 
         // Workspace Settings & Branding
         Route::get('/settings/workspace', [WorkspaceSettingsController::class, 'show'])

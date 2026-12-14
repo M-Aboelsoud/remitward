@@ -41,6 +41,12 @@ final class CollectionTaskController extends Controller
         }
 
         $paginator = $query->paginate($perPage);
+        $organization = $this->tenantContext->organization();
+        $hasPaymentDetails = trim((string) ($organization->payment_instructions ?? '')) !== ''
+            || trim((string) ($organization->payment_link ?? '')) !== '';
+        $currentPaymentHash = sha1(
+            trim((string) ($organization->payment_instructions ?? '')).'|'.trim((string) ($organization->payment_link ?? ''))
+        );
 
         $items = $paginator->getCollection()->map(static fn (CollectionTask $task): array => [
             'id' => $task->id,
@@ -61,6 +67,12 @@ final class CollectionTaskController extends Controller
             'tone' => $task->tone->value,
             'scheduled_for' => $task->scheduled_for->toDateString(),
             'status' => $task->status->value,
+            'payment_details_outdated' => $hasPaymentDetails
+                && in_array($task->status, [CollectionTaskStatus::PendingApproval, CollectionTaskStatus::Approved], true)
+                && (
+                    ! is_array($task->ai_context_json)
+                    || ($task->ai_context_json['payment_details_hash'] ?? null) !== $currentPaymentHash
+                ),
             'suppression_reason' => $task->suppression_reason,
             'draft_subject' => $task->draft_subject,
             'draft_body' => $task->draft_body,

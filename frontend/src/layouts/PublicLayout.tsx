@@ -215,6 +215,11 @@ export function PublicLayout() {
               <h3 className="text-xs font-semibold uppercase tracking-wider text-ink">Account &amp; Legal</h3>
               <ul className="mt-3 space-y-2 text-xs text-ink-muted">
                 <li>
+                  <Link to="/refund-policy" className="hover:text-ink">
+                    Refund Policy
+                  </Link>
+                </li>
+                <li>
                   <Link to="/register" className="hover:text-ink">
                     Create Workspace
                   </Link>

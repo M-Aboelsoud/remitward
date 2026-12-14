@@ -15,8 +15,10 @@ use App\Support\Enums\OnboardingStep;
 use App\Support\Enums\OrganizationRole;
 use App\Support\Enums\Permission;
 use App\Support\Enums\SubscriptionStatus;
+use App\Support\Mail\TransactionalMailService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -28,6 +30,7 @@ final class AuthController extends Controller
 {
     public function __construct(
         private readonly AuditLogger $auditLogger,
+        private readonly TransactionalMailService $mailService,
     ) {}
 
     public function register(Request $request): JsonResponse
@@ -39,71 +42,43 @@ final class AuthController extends Controller
             'organization_name' => ['required', 'string', 'max:120'],
             'timezone' => ['sometimes', 'string', 'timezone:all'],
             'default_currency' => ['sometimes', 'string', 'size:3', 'uppercase'],
+            'accepted_terms' => ['sometimes', 'accepted'],
         ]);
 
         /** @var array{user: User, organization: Organization} $result */
         $result = DB::transaction(function () use ($validated, $request): array {
             $user = User::query()->create([
-                'name' => $validated['name'],
-                'email' => strtolower($validated['email']),
+                'name' => trim($validated['name']),
+                'email' => strtolower(trim($validated['email'])),
                 'password' => $validated['password'],
                 'last_login_at' => now(),
+                'terms_accepted_at' => ($validated['accepted_terms'] ?? false) ? now() : null,
             ]);
 
-            $organization = Organization::query()->create([
-                'name' => $validated['organization_name'],
-                'slug' => $this->generateUniqueSlug($validated['organization_name']),
-                'timezone' => $validated['timezone'] ?? 'UTC',
-                'default_currency' => $validated['default_currency'] ?? 'USD',
-                'onboarding_step' => OnboardingStep::CompanyProfile,
-                'reply_to_email' => $user->email,
-            ]);
-
-            $organization->users()->attach($user->id, [
-                'role' => OrganizationRole::Owner->value,
-                'joined_at' => now(),
-            ]);
-
-            $starterPlan = Plan::query()->where('code', 'starter')->first();
-
-            if ($starterPlan !== null) {
-                Subscription::query()->create([
-                    'organization_id' => $organization->id,
-                    'plan_id' => $starterPlan->id,
-                    'status' => SubscriptionStatus::Trialing,
-                    'billing_period' => 'monthly',
-                    'provider' => 'manual',
-                    'current_period_end' => now()->addDays(14),
-                ]);
-            }
-
-            $this->auditLogger->log(
-                organizationId: $organization->id,
-                action: 'organization.created',
-                entityType: 'organization',
-                entityId: $organization->id,
-                afterData: ['name' => $organization->name, 'slug' => $organization->slug],
-                userId: $user->id,
+            $organization = $this->provisionOrganizationForUser(
+                user: $user,
+                organizationName: trim($validated['organization_name']),
+                timezone: $validated['timezone'] ?? 'UTC',
+                defaultCurrency: $validated['default_currency'] ?? 'USD',
                 request: $request,
             );
 
             return ['user' => $user, 'organization' => $organization];
         });
 
+        $this->dispatchVerificationEmail($result['user']);
+
         $token = $result['user']->createToken('spa')->plainTextToken;
 
         return response()->json([
             'token' => $token,
-            'user' => [
-                'id' => $result['user']->id,
-                'name' => $result['user']->name,
-                'email' => $result['user']->email,
-            ],
+            'user' => $this->serializeUser($result['user']),
             'organization' => [
                 'id' => $result['organization']->id,
                 'name' => $result['organization']->name,
                 'slug' => $result['organization']->slug,
                 'role' => OrganizationRole::Owner->value,
+                'onboarding_step' => $result['organization']->onboarding_step->value,
                 'permissions' => array_map(
                     static fn (Permission $p): string => $p->value,
                     OrganizationRole::Owner->permissions()
@@ -119,7 +94,7 @@ final class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $user = User::query()->where('email', strtolower($validated['email']))->first();
+        $user = User::query()->where('email', strtolower(trim($validated['email'])))->first();
 
         if ($user === null || ! Hash::check($validated['password'], $user->password)) {
             return response()->json([
@@ -133,11 +108,7 @@ final class AuthController extends Controller
 
         return response()->json([
             'token' => $token,
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-            ],
+            'user' => $this->serializeUser($user),
             'organizations' => $this->serializeMemberships($user),
         ]);
     }
@@ -151,12 +122,7 @@ final class AuthController extends Controller
         }
 
         return response()->json([
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'last_login_at' => $user->last_login_at,
-            ],
+            'user' => $this->serializeUser($user),
             'organizations' => $this->serializeMemberships($user),
         ]);
     }
@@ -175,6 +141,292 @@ final class AuthController extends Controller
         }
 
         return response()->json(['message' => 'Logged out.']);
+    }
+
+    /**
+     * Allows an authenticated user (including one removed from all workspaces)
+     * to create a new organization and become its Owner.
+     */
+    public function createOrganization(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            abort(401);
+        }
+
+        $validated = $request->validate([
+            'organization_name' => ['required', 'string', 'min:2', 'max:120'],
+            'timezone' => ['sometimes', 'string', 'timezone:all'],
+            'default_currency' => ['sometimes', 'string', 'size:3', 'uppercase'],
+        ]);
+
+        $organization = DB::transaction(fn (): Organization => $this->provisionOrganizationForUser(
+            user: $user,
+            organizationName: trim($validated['organization_name']),
+            timezone: $validated['timezone'] ?? 'UTC',
+            defaultCurrency: $validated['default_currency'] ?? 'USD',
+            request: $request,
+        ));
+
+        return response()->json([
+            'organization' => [
+                'id' => $organization->id,
+                'name' => $organization->name,
+                'slug' => $organization->slug,
+                'role' => OrganizationRole::Owner->value,
+                'onboarding_step' => $organization->onboarding_step->value,
+                'permissions' => array_map(
+                    static fn (Permission $p): string => $p->value,
+                    OrganizationRole::Owner->permissions()
+                ),
+            ],
+        ], 201);
+    }
+
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'string', 'email', 'max:255'],
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+        $user = User::query()->where('email', $email)->first();
+
+        if ($user !== null) {
+            $plainToken = Str::random(64);
+
+            DB::table('password_reset_tokens')->updateOrInsert(
+                ['email' => $email],
+                [
+                    'token' => hash('sha256', $plainToken),
+                    'created_at' => now(),
+                ]
+            );
+
+            $frontendUrl = rtrim((string) config('remitward.frontend_url', 'http://localhost:5173'), '/');
+            $resetUrl = "{$frontendUrl}/reset-password?token={$plainToken}&email=".urlencode($email);
+
+            $this->mailService->send(
+                toEmail: $email,
+                subject: 'Reset your RemitWard password',
+                heading: 'Password reset requested',
+                bodyText: "Hello {$user->name},\n\nWe received a request to reset the password for your RemitWard account. This secure link expires in 60 minutes.",
+                ctaLabel: 'Reset Password',
+                ctaUrl: $resetUrl,
+            );
+        }
+
+        // Always return 200 to prevent account email enumeration
+        return response()->json([
+            'message' => 'If an account matches that email address, a password reset link has been sent.',
+        ]);
+    }
+
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'string', 'email'],
+            'token' => ['required', 'string', 'min:32'],
+            'password' => ['required', 'confirmed', Password::min(8)],
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+
+        $record = DB::table('password_reset_tokens')
+            ->where('email', $email)
+            ->first();
+
+        if ($record === null || ! is_string($record->token ?? null)) {
+            return response()->json(['message' => 'Password reset link is invalid or has expired.'], 422);
+        }
+
+        $createdAt = isset($record->created_at) ? Carbon::parse((string) $record->created_at) : null;
+
+        if ($createdAt === null || $createdAt->copy()->addMinutes(60)->isPast()) {
+            DB::table('password_reset_tokens')->where('email', $email)->delete();
+
+            return response()->json(['message' => 'Password reset link has expired. Please request a new one.'], 422);
+        }
+
+        if (! hash_equals($record->token, hash('sha256', $validated['token']))) {
+            return response()->json(['message' => 'Password reset link is invalid.'], 422);
+        }
+
+        $user = User::query()->where('email', $email)->first();
+
+        if ($user === null) {
+            return response()->json(['message' => 'Account not found.'], 422);
+        }
+
+        DB::transaction(static function () use ($user, $validated, $email): void {
+            $user->forceFill([
+                'password' => Hash::make($validated['password']),
+            ])->save();
+
+            // Revoke prior API tokens after password reset
+            $user->tokens()->delete();
+
+            DB::table('password_reset_tokens')->where('email', $email)->delete();
+        });
+
+        return response()->json([
+            'message' => 'Your password has been reset. You can now sign in with your new password.',
+        ]);
+    }
+
+    public function resendVerification(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            abort(401);
+        }
+
+        if ($user->email_verified_at !== null) {
+            return response()->json(['message' => 'Your email address is already verified.']);
+        }
+
+        $this->dispatchVerificationEmail($user);
+
+        return response()->json([
+            'message' => 'Verification link sent. Check your inbox to confirm your email address.',
+        ]);
+    }
+
+    public function verifyEmail(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'id' => ['required', 'integer'],
+            'expires' => ['required', 'integer'],
+            'signature' => ['required', 'string', 'size:64'],
+        ]);
+
+        if ((int) $validated['expires'] < time()) {
+            return response()->json(['message' => 'Verification link has expired. Request a new link from your profile.'], 422);
+        }
+
+        $user = User::query()->find((int) $validated['id']);
+
+        if ($user === null) {
+            return response()->json(['message' => 'Invalid verification link.'], 422);
+        }
+
+        $expected = $this->signVerificationPayload($user, (int) $validated['expires']);
+
+        if (! hash_equals($expected, $validated['signature'])) {
+            return response()->json(['message' => 'Invalid verification signature.'], 422);
+        }
+
+        if ($user->email_verified_at === null) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
+
+        return response()->json([
+            'message' => 'Email address verified successfully.',
+            'user' => $this->serializeUser($user->refresh()),
+        ]);
+    }
+
+    private function provisionOrganizationForUser(
+        User $user,
+        string $organizationName,
+        string $timezone,
+        string $defaultCurrency,
+        Request $request,
+    ): Organization {
+        $organization = Organization::query()->create([
+            'name' => $organizationName,
+            'slug' => $this->generateUniqueSlug($organizationName),
+            'timezone' => $timezone,
+            'default_currency' => $defaultCurrency,
+            'onboarding_step' => OnboardingStep::CompanyProfile,
+            'reply_to_email' => $user->email,
+        ]);
+
+        $organization->users()->attach($user->id, [
+            'role' => OrganizationRole::Owner->value,
+            'joined_at' => now(),
+        ]);
+
+        $starterPlan = Plan::query()->where('code', 'starter')->first();
+
+        if ($starterPlan !== null) {
+            Subscription::query()->create([
+                'organization_id' => $organization->id,
+                'plan_id' => $starterPlan->id,
+                'status' => $starterPlan->monthly_price_cents === 0
+                    ? SubscriptionStatus::Active
+                    : SubscriptionStatus::Trialing,
+                'billing_period' => 'monthly',
+                'provider' => 'manual',
+                'current_period_end' => $starterPlan->monthly_price_cents === 0
+                    ? null
+                    : now()->addDays(14),
+            ]);
+        }
+
+        $this->auditLogger->log(
+            organizationId: $organization->id,
+            action: 'organization.created',
+            entityType: 'organization',
+            entityId: $organization->id,
+            afterData: ['name' => $organization->name, 'slug' => $organization->slug],
+            userId: $user->id,
+            request: $request,
+        );
+
+        return $organization;
+    }
+
+    private function dispatchVerificationEmail(User $user): void
+    {
+        $expires = time() + 86400; // 24 hours
+        $signature = $this->signVerificationPayload($user, $expires);
+        $frontendUrl = rtrim((string) config('remitward.frontend_url', 'http://localhost:5173'), '/');
+        $verifyUrl = "{$frontendUrl}/verify-email?id={$user->id}&expires={$expires}&signature={$signature}";
+
+        $this->mailService->send(
+            toEmail: $user->email,
+            subject: 'Verify your RemitWard email address',
+            heading: 'Confirm your email address',
+            bodyText: "Welcome to RemitWard, {$user->name}.\n\nPlease verify your email address to protect your workspace and enable live outbound collection reminders.",
+            ctaLabel: 'Verify Email Address',
+            ctaUrl: $verifyUrl,
+        );
+    }
+
+    private function signVerificationPayload(User $user, int $expires): string
+    {
+        $appKey = (string) config('app.key');
+        $payload = "{$user->id}|".strtolower($user->email)."|{$expires}";
+
+        return hash_hmac('sha256', $payload, $appKey);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function serializeUser(User $user): array
+    {
+        return [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'job_title' => $user->job_title,
+            'avatar_url' => $user->avatar_path !== null
+                ? asset('storage/'.ltrim($user->avatar_path, '/'))
+                : null,
+            'email_verified_at' => $user->email_verified_at !== null
+                ? Carbon::parse($user->email_verified_at)->toIso8601String()
+                : null,
+            'terms_accepted_at' => $user->terms_accepted_at !== null
+                ? Carbon::parse($user->terms_accepted_at)->toIso8601String()
+                : null,
+            'last_login_at' => $user->last_login_at !== null
+                ? Carbon::parse($user->last_login_at)->toIso8601String()
+                : null,
+        ];
     }
 
     /**

@@ -9,6 +9,7 @@ const CURRENCIES = ['USD', 'QAR', 'EUR', 'GBP', 'AED', 'SAR'];
 export function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -34,6 +35,7 @@ export function RegisterPage() {
         timezone,
         password,
         password_confirmation: passwordConfirmation,
+        accepted_terms: acceptedTerms,
       });
       navigate('/onboarding');
     } catch (err) {
@@ -166,6 +168,31 @@ export function RegisterPage() {
                 />
               </div>
             </div>
+
+            <label className="flex items-start gap-2.5 text-xs leading-relaxed text-ink-muted">
+              <input
+                type="checkbox"
+                required
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-line text-brand-600 focus:ring-brand-600"
+              />
+              <span>
+                I agree to the{' '}
+                <Link to="/terms" target="_blank" className="font-semibold text-brand-700 hover:underline">
+                  Terms of Service
+                </Link>
+                ,{' '}
+                <Link to="/privacy" target="_blank" className="font-semibold text-brand-700 hover:underline">
+                  Privacy Policy
+                </Link>
+                , and{' '}
+                <Link to="/refund-policy" target="_blank" className="font-semibold text-brand-700 hover:underline">
+                  Refund Policy
+                </Link>
+                .
+              </span>
+            </label>
 
             <button
               type="submit"

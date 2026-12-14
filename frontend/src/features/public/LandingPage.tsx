@@ -122,7 +122,7 @@ export function LandingPage() {
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-xs font-medium text-ink-muted">
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                Free Starter plan (50 active invoices)
+                Free Starter plan (10 active invoices · 50 AI credits)
               </span>
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />

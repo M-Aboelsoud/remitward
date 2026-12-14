@@ -28,7 +28,7 @@ test('organization entitlement overrides supersede plan baseline and honor expir
 
     $service = app(EntitlementService::class);
 
-    expect($service->get($org, 'max_active_invoices'))->toBe(50)
+    expect($service->get($org, 'max_active_invoices'))->toBe(10)
         ->and($service->get($org, 'custom_erp_sync', false))->toBeFalse();
 
     // Active overrides supersede plan defaults

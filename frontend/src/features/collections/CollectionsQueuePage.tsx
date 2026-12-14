@@ -443,6 +443,15 @@ export function CollectionsQueuePage() {
                     {/* AI Draft Preview or Inline Editor */}
                     {hasDraft || isEditing ? (
                       <div className="rounded-lg border border-line bg-canvas p-3.5 sm:p-4">
+                           {/* Payment Details Updated Notice */}
+                          {task.payment_details_outdated ? (
+                            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                              <span>
+                                Workspace bank/IBAN details were updated after this draft was generated. Click{' '}
+                                <strong>Regenerate AI Draft</strong> to include them.
+                              </span>
+                            </div>
+                          ) : null}
                         {task.ai_rationale ? (
                           <div className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-brand-100 bg-brand-50/70 px-3 py-2 text-xs text-brand-900">
                             <Sparkles className="h-3.5 w-3.5 shrink-0 text-brand-600" />

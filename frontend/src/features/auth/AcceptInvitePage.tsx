@@ -29,6 +29,7 @@ export function AcceptInvitePage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, isAuthenticated, login, logout, refreshSession } = useAuth();
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const token = (searchParams.get('token') ?? '').trim();
 
@@ -115,6 +116,7 @@ export function AcceptInvitePage() {
         name: name.trim(),
         password,
         password_confirmation: passwordConfirmation,
+        accepted_terms: acceptedTerms,
       });
 
       localStorage.setItem(TOKEN_STORAGE_KEY, res.data.token);
@@ -366,6 +368,31 @@ export function AcceptInvitePage() {
                 className="mt-1 block w-full rounded-md border border-line px-3 py-2 text-sm text-ink focus:border-brand-600 focus:outline-none"
               />
             </div>
+
+            <label className="flex items-start gap-2.5 text-xs leading-relaxed text-ink-muted">
+              <input
+                type="checkbox"
+                required
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-line text-brand-600 focus:ring-brand-600"
+              />
+              <span>
+                I agree to the{' '}
+                <Link to="/terms" target="_blank" className="font-semibold text-brand-700 hover:underline">
+                  Terms of Service
+                </Link>
+                ,{' '}
+                <Link to="/privacy" target="_blank" className="font-semibold text-brand-700 hover:underline">
+                  Privacy Policy
+                </Link>
+                , and{' '}
+                <Link to="/refund-policy" target="_blank" className="font-semibold text-brand-700 hover:underline">
+                  Refund Policy
+                </Link>
+                .
+              </span>
+            </label>
 
             <button
               type="submit"

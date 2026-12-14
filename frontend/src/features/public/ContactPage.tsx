@@ -1,17 +1,51 @@
 import { useState, type FormEvent } from 'react';
-import { CheckCircle2, Clock, Mail, MessageSquare, ShieldCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock, Mail, MessageSquare, ShieldCheck } from 'lucide-react';
+import { apiClient } from '../../api/client';
+import { getApiErrorMessage } from '../../api/errors';
+
+const CONTACT_TOPICS = [
+  'Product & Onboarding',
+  'Growth / Scale Plan Inquiry',
+  'CSV Migration Assistance',
+  'Security & Compliance',
+  'Custom Solution / Enterprise Override',
+  'Other',
+];
 
 export function ContactPage() {
+  const [formLoadedAt] = useState<number>(() => Math.floor(Date.now() / 1000));
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
-  const [topic, setTopic] = useState('Product & Onboarding');
+  const [topic, setTopic] = useState(CONTACT_TOPICS[0]);
   const [message, setMessage] = useState('');
-  const [submitted, setSubmitted] = useState(false);
+  const [website, setWebsite] = useState(''); // Hidden anti-spam honeypot
 
-  const handleSubmit = (e: FormEvent) => {
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedMessage, setSubmittedMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    setError(null);
+    setSubmitting(true);
+
+    try {
+      const res = await apiClient.post<{ message: string }>('/contact', {
+        name: name.trim(),
+        email: email.trim(),
+        company: company.trim() || null,
+        topic,
+        message: message.trim(),
+        website,
+        form_loaded_at: formLoadedAt,
+      });
+      setSubmittedMessage(res.data.message);
+    } catch (err) {
+      setError(getApiErrorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -27,7 +61,7 @@ export function ContactPage() {
               Talk with our team
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-              Questions about CSV migration, custom Growth/Scale seat overrides, or security governance? Reach out directly and a product specialist will respond within one business day.
+              Questions about CSV migration, custom seat or invoice overrides, or security governance? Reach out directly and a product specialist will respond within one business day.
             </p>
           </div>
 
@@ -56,9 +90,9 @@ export function ContactPage() {
             <div className="flex items-start gap-3">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
               <div>
-                <div className="text-xs font-semibold text-ink">Security &amp; Compliance Inquiries</div>
+                <div className="text-xs font-semibold text-ink">Security &amp; Enterprise Requests</div>
                 <p className="text-xs text-ink-muted">
-                  Architecture reviews and custom enterprise entitlement requests welcome.
+                  Architecture reviews and custom multi-entity entitlement plans welcome.
                 </p>
               </div>
             </div>
@@ -68,15 +102,14 @@ export function ContactPage() {
         {/* Right Column: Inquiry Form */}
         <div className="lg:col-span-7">
           <div className="rounded-2xl border border-line bg-surface p-6 shadow-xs sm:p-8">
-            {submitted ? (
+            {submittedMessage ? (
               <div className="space-y-4 py-8 text-center">
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
                 <h2 className="text-lg font-bold text-ink">Message received</h2>
                 <p className="mx-auto max-w-md text-xs leading-relaxed text-ink-muted">
-                  Thanks, <strong>{name}</strong>. We have logged your inquiry regarding{' '}
-                  <strong>{topic}</strong> and will reply to <strong>{email}</strong> shortly.
+                  {submittedMessage}
                 </p>
                 <div className="pt-2">
                   <a
@@ -89,7 +122,33 @@ export function ContactPage() {
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form
+                onSubmit={(e) => {
+                  void handleSubmit(e);
+                }}
+                className="space-y-4"
+              >
+                {error ? (
+                  <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{error}</span>
+                  </div>
+                ) : null}
+
+                {/* Hidden Anti-Spam Honeypot */}
+                <div className="hidden" aria-hidden="true">
+                  <label htmlFor="contact-website">Leave this field empty</label>
+                  <input
+                    id="contact-website"
+                    type="text"
+                    name="website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                  />
+                </div>
+
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wide text-ink-muted">
@@ -98,6 +157,7 @@ export function ContactPage() {
                     <input
                       type="text"
                       required
+                      minLength={2}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       className="mt-1 block w-full rounded-md border border-line px-3 py-2 text-sm text-ink focus:border-brand-600 focus:outline-none"
@@ -131,17 +191,18 @@ export function ContactPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                      Topic
+                      Topic *
                     </label>
                     <select
                       value={topic}
                       onChange={(e) => setTopic(e.target.value)}
                       className="mt-1 block w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand-600 focus:outline-none"
                     >
-                      <option>Product &amp; Onboarding</option>
-                      <option>Growth / Scale Plan Inquiry</option>
-                      <option>CSV Migration Assistance</option>
-                      <option>Security &amp; Compliance</option>
+                      {CONTACT_TOPICS.map((item) => (
+                        <option key={item} value={item}>
+                          {item}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>
@@ -156,7 +217,7 @@ export function ContactPage() {
                     minLength={10}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Tell us about your invoicing volume, team size, or questions..."
+                    placeholder="Tell us about your invoicing volume, team size, or custom workflow requirements..."
                     className="mt-1 block w-full rounded-md border border-line px-3 py-2 text-sm text-ink focus:border-brand-600 focus:outline-none"
                   />
                 </div>
@@ -164,9 +225,10 @@ export function ContactPage() {
                 <div className="flex justify-end pt-2">
                   <button
                     type="submit"
-                    className="inline-flex min-h-11 items-center rounded-md bg-brand-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-brand-700"
+                    disabled={submitting}
+                    className="inline-flex min-h-11 items-center rounded-md bg-brand-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
                   >
-                    Send Message
+                    {submitting ? 'Sending…' : 'Send Message'}
                   </button>
                 </div>
               </form>

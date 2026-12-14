@@ -55,6 +55,8 @@ export function InvoicesPage() {
   const canImportInvoices = useCan('invoices.import');
 
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<'urgent' | 'largest_balance' | 'most_recent' | 'invoice_number'>('urgent');
+  const [quickFilter, setQuickFilter] = useState<'' | 'overdue' | 'disputed' | 'promised' | 'paused'>('');
   const [statusFilter, setStatusFilter] = useState<'' | InvoiceStatus>('');
   const [page, setPage] = useState(1);
 
@@ -84,9 +86,11 @@ export function InvoicesPage() {
   
 
   const { data, isLoading } = useQuery({
-    queryKey: ['invoices', activeOrganization?.id, search, statusFilter, page],
+    queryKey: ['invoices', activeOrganization?.id, search, statusFilter, page, sort, quickFilter],
     queryFn: async () => {
       const params: Record<string, string | number> = { page, per_page: 20 };
+      params.sort = sort;
+      if (quickFilter) params.quick_filter = quickFilter;
       if (search.trim()) params.search = search.trim();
       if (statusFilter) params.status = statusFilter;
 
@@ -256,36 +260,88 @@ export function InvoicesPage() {
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Search invoice number, reference, or customer…"
-            className="w-full rounded-md border border-line bg-surface py-2.5 pl-9 pr-3 text-sm text-ink focus:border-brand-600 focus:outline-none"
-          />
-        </div>
-        <select
-          value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value as '' | InvoiceStatus);
-            setPage(1);
-          }}
-          className="rounded-md border border-line bg-surface px-3 py-2.5 text-sm font-medium text-ink focus:border-brand-600 focus:outline-none"
-        >
-          {STATUS_OPTIONS.map((opt) => (
-            <option key={opt.value || 'all'} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
-      </div>
+     {/* Filters */}
+<div className="flex flex-col gap-3">
+
+  {/* Search + Dropdowns */}
+  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+    <div className="relative flex-1">
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+      <input
+        type="search"
+        value={search}
+        onChange={(e) => {
+          setSearch(e.target.value);
+          setPage(1);
+        }}
+        placeholder="Search invoice number, reference, or customer…"
+        className="w-full rounded-md border border-line bg-surface py-2.5 pl-9 pr-3 text-sm text-ink focus:border-brand-600 focus:outline-none"
+      />
+    </div>
+
+    {/* Status Filter */}
+    <select
+      value={statusFilter}
+      onChange={(e) => {
+        setStatusFilter(e.target.value as '' | InvoiceStatus);
+        setPage(1);
+      }}
+      className="rounded-md border border-line bg-surface px-3 py-2.5 text-sm font-medium text-ink focus:border-brand-600 focus:outline-none"
+    >
+      {STATUS_OPTIONS.map((opt) => (
+        <option key={opt.value || 'all'} value={opt.value}>
+          {opt.label}
+        </option>
+      ))}
+    </select>
+
+    {/* Sort Dropdown */}
+    <select
+      aria-label="Sort invoices"
+      value={sort}
+      onChange={(e) => {
+        setSort(e.target.value as 'urgent' | 'largest_balance' | 'most_recent' | 'invoice_number');
+        setPage(1);
+      }}
+      className="rounded-md border border-line bg-canvas px-3 py-2 text-xs font-medium text-ink focus:border-brand-600 focus:outline-none"
+    >
+      <option value="urgent">Sort: Most Urgent (Due Date)</option>
+      <option value="largest_balance">Sort: Largest Balance</option>
+      <option value="most_recent">Sort: Most Recent</option>
+      <option value="invoice_number">Sort: Invoice #</option>
+    </select>
+  </div>
+
+  {/* Quick Filter Chips */}
+  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+    {(
+      [
+        { key: '', label: 'All' },
+        { key: 'overdue', label: 'Overdue' },
+        { key: 'disputed', label: 'Disputed' },
+        { key: 'promised', label: 'Active Promise' },
+        { key: 'paused', label: 'Paused' },
+      ] as const
+    ).map((chip) => (
+      <button
+        key={chip.key || 'all'}
+        type="button"
+        onClick={() => {
+          setQuickFilter(chip.key);
+          setPage(1);
+        }}
+        className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+          quickFilter === chip.key
+            ? 'border-brand-600 bg-brand-50 text-brand-700'
+            : 'border-line bg-surface text-ink-muted hover:text-ink'
+        }`}
+      >
+        {chip.label}
+      </button>
+    ))}
+  </div>
+
+</div>
 
       {/* Invoice Ledger List */}
       <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
