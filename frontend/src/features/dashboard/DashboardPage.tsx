@@ -187,7 +187,7 @@ export function DashboardPage() {
           ) : null}
           <span className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-            {entitlementsData?.subscription?.plan_name ?? 'Starter'} ({String(entitlementsData?.entitlements.max_active_invoices ?? 50)} cap)
+            {entitlementsData?.subscription?.plan_name ?? 'Starter'} ({String(entitlementsData?.entitlements.max_active_invoices ?? 10)} cap)
           </span>
         </div>
       </div>

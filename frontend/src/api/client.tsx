@@ -25,3 +25,34 @@ apiClient.interceptors.request.use((config) => {
 
   return config;
 });
+
+const PUBLIC_AUTH_ENDPOINTS = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+  '/auth/verify-email',
+  '/invitations/preview',
+  '/invitations/accept-new',
+];
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      const requestUrl = error.config?.url ?? '';
+      const isPublicAuthCall = PUBLIC_AUTH_ENDPOINTS.some((path) => requestUrl.includes(path));
+
+      if (!isPublicAuthCall && localStorage.getItem(TOKEN_STORAGE_KEY)) {
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+        localStorage.removeItem(ORG_STORAGE_KEY);
+
+        if (window.location.pathname !== '/login') {
+          window.location.assign('/login?expired=1');
+        }
+      }
+    }
+
+    return Promise.reject(error);
+  }
+);

@@ -44,6 +44,12 @@ final class CollectionDispatchService
         User $actor,
         ?Request $request = null,
     ): array {
+        if (
+            config('remitward.mail.require_verified_email_for_dispatch', false) === true
+            && $actor->email_verified_at === null
+        ) {
+            throw new DomainException('Please verify your account email address before sending live collection reminders.');
+        }
         /** @var CollectionTask $task */
         $task = CollectionTask::query()
             ->with(['invoice.customer'])

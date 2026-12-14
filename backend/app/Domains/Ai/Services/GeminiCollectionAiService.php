@@ -157,6 +157,8 @@ final class GeminiCollectionAiService
             'error_message' => $errorMessage,
         ]);
 
+        $paymentHash = sha1(trim((string) ($organization->payment_instructions ?? '')).'|'.trim((string) ($organization->payment_link ?? '')));
+
         $task->draft_subject = $draft['subject'];
         $task->draft_body = $draft['body'];
         $task->ai_context_json = [
@@ -165,6 +167,7 @@ final class GeminiCollectionAiService
             'status' => $eventStatus->value,
             'rationale' => $draft['rationale'],
             'generated_at' => now()->toIso8601String(),
+            'payment_details_hash' => $paymentHash,
         ];
         $task->status = CollectionTaskStatus::PendingApproval;
         $task->save();

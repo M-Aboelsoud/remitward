@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
 import { getApiErrorMessage } from '../../api/errors';
 import { useAuth } from './authContext';
@@ -7,6 +7,8 @@ import { useAuth } from './authContext';
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const sessionExpired = searchParams.get('expired') === '1';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +48,13 @@ export function LoginPage() {
             Access receivables dashboards, approval queues, and audit logs.
           </p>
 
+          {sessionExpired && (
+            <div className="mt-4 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>Your session expired. Please sign in again.</span>
+            </div>
+          )}
+
           {error ? (
             <div className="mt-4 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -74,6 +83,9 @@ export function LoginPage() {
               <label htmlFor="password" className="block text-xs font-semibold uppercase tracking-wide text-ink-muted">
                 Password
               </label>
+              <Link to="/forgot-password" className="text-xs font-semibold text-brand-600 hover:underline">
+                Forgot password?
+              </Link>
               <input
                 id="password"
                 type="password"

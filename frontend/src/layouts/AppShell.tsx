@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { Building2, LogOut, Menu, X } from 'lucide-react';
 import { NAVIGATION_DIVISIONS } from '../config/navigation';
 import { useAuth } from '../features/auth/authContext';
 import { SampleDataBanner } from '../components/finance/SampleDataBanner';
+import { EmailVerificationBanner } from '../components/common/EmailVerificationBanner';
+import { NoWorkspaceRecovery } from '../components/common/NoWorkspaceRecovery';
 
 const ROLE_LABELS: Record<string, string> = {
   owner: 'Owner',
@@ -14,8 +16,9 @@ const ROLE_LABELS: Record<string, string> = {
 
 export function AppShell() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { user, organizations, activeOrganization, switchOrganization, logout } = useAuth();
+  const { user, organizations, activeOrganization, switchOrganization, logout, isBootstrapping } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleLogout = async () => {
     await logout();
@@ -126,15 +129,29 @@ export function AppShell() {
             <div className="truncate text-sm font-medium text-ink">{user?.name}</div>
             <div className="truncate text-xs text-ink-muted">{user?.email}</div>
           </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-slate-200/70 hover:text-ink"
-            title="Sign out"
-            aria-label="Sign out"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                navigate('/profile');
+                setMobileMenuOpen(false);
+              }}
+              className="rounded-md px-2 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50"
+              title="My Profile"
+            >
+              My Profile
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-slate-200/70 hover:text-ink"
+              title="Sign out"
+              aria-label="Sign out"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -192,10 +209,18 @@ export function AppShell() {
           </div>
         </header>
 
+        <EmailVerificationBanner />
+
         <SampleDataBanner />
 
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:p-0">
-          <Outlet />
+          {!isBootstrapping &&
+          activeOrganization === null &&
+          location.pathname !== '/profile' ? (
+            <NoWorkspaceRecovery />
+          ) : (
+            <Outlet />
+          )}
         </main>
       </div>
     </div>

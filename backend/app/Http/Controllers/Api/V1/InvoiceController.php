@@ -45,10 +45,11 @@ final class InvoiceController extends Controller
         $customerId = $request->query('customer_id');
         $perPage = min(max((int) $request->query('per_page', '20'), 1), 100);
 
+        $sort = trim((string) $request->query('sort', 'urgent'));
+        $quickFilter = trim((string) $request->query('quick_filter', ''));
+
         $query = Invoice::query()
-            ->with('customer:id,company_name,email,collections_paused')
-            ->orderBy('due_date')
-            ->orderByDesc('id');
+            ->with('customer:id,company_name,email,collections_paused');
 
         if ($search !== '') {
             $query->where(static function ($q) use ($search): void {
@@ -67,6 +68,31 @@ final class InvoiceController extends Controller
         if (is_string($customerId) && ctype_digit($customerId)) {
             $query->where('customer_id', (int) $customerId);
         }
+
+        if ($quickFilter === 'overdue') {
+            $query->where('status', InvoiceStatus::Overdue->value);
+        } elseif ($quickFilter === 'disputed') {
+            $query->where('status', InvoiceStatus::Disputed->value);
+        } elseif ($quickFilter === 'promised') {
+            $query->whereIn('id', static function ($sub) use ($organization): void {
+                $sub->select('invoice_id')
+                    ->from('payment_promises')
+                    ->where('organization_id', $organization->id)
+                    ->where('status', 'active');
+            });
+        } elseif ($quickFilter === 'paused') {
+            $query->where(static function ($q): void {
+                $q->where('collections_paused_until', '>', now())
+                    ->orWhereHas('customer', static fn ($cq) => $cq->where('collections_paused', true));
+            });
+        }
+
+        match ($sort) {
+            'largest_balance' => $query->orderByDesc('outstanding_amount')->orderBy('due_date'),
+            'most_recent' => $query->orderByDesc('issue_date')->orderByDesc('id'),
+            'invoice_number' => $query->orderBy('invoice_number'),
+            default => $query->orderBy('due_date')->orderByDesc('id'),
+        };
 
         $paginator = $query->paginate($perPage);
 
@@ -115,7 +141,7 @@ final class InvoiceController extends Controller
         // Resolve customer within active tenant scope (returns 404 if cross-tenant)
         $customer = Customer::query()->findOrFail((int) $validated['customer_id']);
 
-        $maxInvoices = (int) $this->entitlements->get($organization, 'max_active_invoices', 50);
+        $maxInvoices = (int) $this->entitlements->get($organization, 'max_active_invoices', 10);
         $activeCount = Invoice::query()
             ->where('is_sample', false)
             ->whereIn('status', InvoiceStatus::activeQuotaValues())

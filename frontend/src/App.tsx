@@ -25,6 +25,10 @@ import { PricingPage } from './features/public/PricingPage';
 import { SecurityPage } from './features/public/SecurityPage';
 import { ContactPage } from './features/public/ContactPage';
 import { AcceptInvitePage } from './features/auth/AcceptInvitePage';
+import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
+import { VerifyEmailPage } from './features/auth/VerifyEmailPage';
+import { ProfilePage } from './features/profile/ProfilePage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -61,6 +65,7 @@ export function App() {
                 <Route path="/reports" element={<ReportsPage />} />
                 <Route path="/audit-logs" element={<AuditLogPage />} />
                 <Route path="/settings" element={<WorkspaceSettingsPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
               </Route>
             </Route>
 
@@ -73,6 +78,10 @@ export function App() {
           <Route path="/terms" element={<LegalPage variant="terms" />} />
           <Route path="/privacy" element={<LegalPage variant="privacy" />} />
           <Route path="/accept-invite" element={<AcceptInvitePage />} />
+          <Route path="/refund-policy" element={<LegalPage variant="refund" />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
           </Route>
           </Routes>
         </AuthProvider>

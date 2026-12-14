@@ -19,5 +19,10 @@ return [
         'resend_webhook_secret' => env('RESEND_WEBHOOK_SECRET'),
         'default_from_email' => env('REMITWARD_FROM_EMAIL', 'billing@remitward.com'),
         'default_from_name' => env('REMITWARD_FROM_NAME', 'RemitWard Billing'),
+        'support_email' => env('REMITWARD_SUPPORT_EMAIL', 'hello@remitward.com'),
+        'require_verified_email_for_dispatch' => filter_var(
+            env('REMITWARD_REQUIRE_VERIFIED_EMAIL', false),
+            FILTER_VALIDATE_BOOLEAN
+        ),
     ],
 ];

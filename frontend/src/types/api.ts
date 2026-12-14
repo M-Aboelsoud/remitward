@@ -31,6 +31,10 @@ export interface User {
   id: number;
   name: string;
   email: string;
+  job_title?: string | null;
+  avatar_url?: string | null;
+  email_verified_at?: string | null;
+  terms_accepted_at?: string | null;
   last_login_at?: string | null;
 }
 
@@ -101,6 +105,8 @@ export interface TeamMember {
   email: string | null;
   role: OrganizationRole;
   joined_at: string | null;
+  job_title?: string | null;
+  avatar_url?: string | null;
   last_login_at: string | null;
 }
 
@@ -111,11 +117,13 @@ export interface TeamInvitation {
   expires_at: string;
   invite_token?: string;
   invite_url?: string;
+  created_at?: string | null;
 }
 
 export interface TeamResponse {
   members: TeamMember[];
   invitations: TeamInvitation[];
+  roles_matrix?: RoleMatrixEntry[];
 }
 
 export type InvoiceStatus =
@@ -413,6 +421,7 @@ export interface CollectionTaskItem {
   customer_email: string | null;
   rule_name: string;
   trigger_days_offset: number;
+  payment_details_outdated?: boolean;
   tone: CollectionTone;
   scheduled_for: string;
   status: CollectionTaskStatus;
@@ -639,4 +648,17 @@ export interface InvitationPreview {
     name: string;
     slug: string;
   };
+}
+
+export interface RolePermissionItem {
+  code: Permission;
+  label: string;
+  group: string;
+}
+
+export interface RoleMatrixEntry {
+  role: OrganizationRole;
+  label: string;
+  description: string;
+  permissions: RolePermissionItem[];
 }
