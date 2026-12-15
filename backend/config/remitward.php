@@ -25,4 +25,30 @@ return [
             FILTER_VALIDATE_BOOLEAN
         ),
     ],
+
+    'billing' => [
+        // Supported: 'manual' (local/sandbox instant plan switching) | 'paddle' | 'lemonsqueezy'
+        'driver' => env('REMITWARD_BILLING_DRIVER', 'manual'),
+        'grace_period_days' => (int) env('REMITWARD_BILLING_GRACE_DAYS', 5),
+        'paddle' => [
+            'api_key' => env('PADDLE_API_KEY'),
+            'webhook_secret' => env('PADDLE_WEBHOOK_SECRET'),
+            'environment' => env('PADDLE_ENVIRONMENT', 'sandbox'),
+            'price_ids' => [
+                'growth' => env('PADDLE_PRICE_GROWTH'),
+                'pro' => env('PADDLE_PRICE_PRO'),
+                'managed' => env('PADDLE_PRICE_MANAGED'),
+            ],
+        ],
+        'lemonsqueezy' => [
+            'api_key' => env('LEMONSQUEEZY_API_KEY'),
+            'store_id' => env('LEMONSQUEEZY_STORE_ID'),
+            'webhook_secret' => env('LEMONSQUEEZY_WEBHOOK_SECRET'),
+            'variant_ids' => [
+                'growth' => env('LEMONSQUEEZY_VARIANT_GROWTH'),
+                'pro' => env('LEMONSQUEEZY_VARIANT_PRO'),
+                'managed' => env('LEMONSQUEEZY_VARIANT_MANAGED'),
+            ],
+        ],
+    ],
 ];

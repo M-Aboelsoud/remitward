@@ -88,15 +88,31 @@ export interface PlanItem {
   entitlements: Record<string, number | boolean | string>;
 }
 
+export interface BillingUsage {
+  active_invoices_used: number;
+  max_active_invoices: number;
+  team_seats_used: number;
+  max_team_seats: number;
+  ai_credits_used: number;
+  monthly_ai_credits: number;
+}
+
 export interface EntitlementsResponse {
+  billing_driver?: string;
   subscription: {
     plan_code: string | null;
     plan_name: string | null;
+    monthly_price_cents?: number;
+    currency?: string;
     status: string;
     billing_period: string;
+    provider?: string;
     current_period_end: string | null;
+    cancel_at_period_end?: boolean;
+    grace_period_ends_at?: string | null;
   } | null;
   entitlements: Record<string, number | boolean | string>;
+  usage?: BillingUsage;
 }
 
 export interface TeamMember {
@@ -288,11 +304,14 @@ export interface PaymentLedgerItem {
   notes: string | null;
   recorded_by: string;
   created_at: string;
+  has_receipt?: boolean;
+  receipt_name?: string | null;
 }
 
 export interface InvoiceShowResponse {
   invoice: InvoiceItem;
   payments: PaymentLedgerItem[];
+  
 }
 
 export type ImportBatchStatus =
@@ -662,3 +681,4 @@ export interface RoleMatrixEntry {
   description: string;
   permissions: RolePermissionItem[];
 }
+

@@ -19,6 +19,9 @@ use Illuminate\Support\Carbon;
  * @property string $provider
  * @property string|null $external_subscription_id
  * @property Carbon|null $current_period_end
+ * @property string|null $external_customer_id
+ * @property bool $cancel_at_period_end
+ * @property Carbon|null $grace_period_ends_at
  */
 class Subscription extends Model
 {
@@ -33,6 +36,9 @@ class Subscription extends Model
         'provider',
         'external_subscription_id',
         'current_period_end',
+        'external_customer_id',
+        'cancel_at_period_end',
+        'grace_period_ends_at',
     ];
 
     /**
@@ -43,6 +49,8 @@ class Subscription extends Model
         return [
             'status' => SubscriptionStatus::class,
             'current_period_end' => 'datetime',
+            'cancel_at_period_end' => 'boolean',
+            'grace_period_ends_at' => 'datetime',
         ];
     }
 

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   AlertTriangle,
@@ -12,7 +13,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { apiClient } from '../../api/client';
+import { apiClient, ORG_STORAGE_KEY } from '../../api/client';
 import { getApiErrorMessage } from '../../api/errors';
 import type {
   OrganizationRole,
@@ -31,8 +32,9 @@ const ROLES: { value: OrganizationRole; label: string; desc: string }[] = [
 ];
 
 export function TeamSettingsPage() {
-  const { activeOrganization, user } = useAuth();
+  const { activeOrganization, user, refreshSession } = useAuth();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<OrganizationRole>('finance');
@@ -113,9 +115,18 @@ export function TeamSettingsPage() {
     mutationFn: async (userId: number) => {
       await apiClient.delete(`/team/members/${userId}`);
     },
-    onSuccess: () => {
+    onSuccess: async (_data, removedUserId) => {
       setError(null);
       setMemberToRemove(null);
+
+      if (removedUserId === user?.id) {
+        localStorage.removeItem(ORG_STORAGE_KEY);
+        queryClient.clear();
+        await refreshSession();
+        navigate('/dashboard', { replace: true });
+        return;
+      }
+
       setNotice('Team member removed from workspace.');
       void queryClient.invalidateQueries({ queryKey: ['team', activeOrganization?.id] });
     },
@@ -448,8 +459,13 @@ export function TeamSettingsPage() {
         </section>
       ) : null}
 
-      {/* Remove Member Confirmation Modal */}
-      {memberToRemove ? (
+     
+  {/* Remove Member Confirmation Modal */}
+  {memberToRemove ? (
+    (() => {
+      const isLeavingSelf = memberToRemove.user_id === user?.id;
+
+      return (
         <div
           role="dialog"
           aria-modal="true"
@@ -467,14 +483,22 @@ export function TeamSettingsPage() {
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
                 <AlertTriangle className="h-5 w-5" />
               </div>
+
               <div>
-                <h2 id="remove-member-title" className="text-base font-semibold text-ink">
-                  Remove team member?
+                <h2
+                  id="remove-member-title"
+                  className="text-base font-semibold text-ink"
+                >
+                  {isLeavingSelf ? 'Leave workspace?' : 'Remove team member?'}
                 </h2>
+
                 <p className="mt-1 text-xs leading-relaxed text-ink-muted">
                   You are about to revoke workspace access for{' '}
-                  <strong className="text-ink">{memberToRemove.name ?? memberToRemove.email}</strong>{' '}
-                  ({memberToRemove.email}). Historical audit log entries and recorded payments will remain intact.
+                  <strong className="text-ink">
+                    {memberToRemove.name ?? memberToRemove.email}
+                  </strong>{' '}
+                  ({memberToRemove.email}). Historical audit log entries and
+                  recorded payments will remain intact.
                 </p>
               </div>
             </div>
@@ -488,18 +512,24 @@ export function TeamSettingsPage() {
               >
                 Cancel
               </button>
+
               <button
                 type="button"
                 disabled={removeMutation.isPending}
                 onClick={() => removeMutation.mutate(memberToRemove.user_id)}
                 className="inline-flex min-h-10 items-center rounded-md bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
               >
-                {removeMutation.isPending ? 'Removing…' : 'Confirm Removal'}
+                {removeMutation.isPending
+                  ? isLeavingSelf ? 'Leaving…' : 'Removing…'
+                  : isLeavingSelf ? 'Confirm Leave' : 'Confirm Removal'}
               </button>
             </div>
           </div>
         </div>
-      ) : null}
+      );
+    })()
+  ) : null}
+
     </div>
   );
 }

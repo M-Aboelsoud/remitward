@@ -184,6 +184,53 @@ final class AuthController extends Controller
         ], 201);
     }
 
+    public function leaveOrganization(Request $request, int $organizationId): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $user instanceof User) {
+            abort(401);
+        }
+
+        /** @var OrganizationMembership|null $membership */
+        $membership = OrganizationMembership::query()
+            ->where('organization_id', $organizationId)
+            ->where('user_id', $user->id)
+            ->first();
+
+        if ($membership === null) {
+            return response()->json(['message' => 'Workspace membership not found.'], 404);
+        }
+
+        if ($membership->role === OrganizationRole::Owner) {
+            $ownerCount = OrganizationMembership::query()
+                ->where('organization_id', $organizationId)
+                ->where('role', OrganizationRole::Owner->value)
+                ->count();
+
+            if ($ownerCount <= 1) {
+                return response()->json([
+                    'message' => 'You are the last remaining Owner of this workspace. Promote another Owner first or close the workspace in Settings.',
+                ], 422);
+            }
+        }
+
+        $leftRole = $membership->role->value;
+        $membership->delete();
+
+        $this->auditLogger->log(
+            organizationId: $organizationId,
+            action: 'team.member.left',
+            entityType: 'user',
+            entityId: $user->id,
+            beforeData: ['role' => $leftRole],
+            userId: $user->id,
+            request: $request,
+        );
+
+        return response()->json(['message' => 'You have left the workspace.']);
+    }
+
     public function forgotPassword(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -471,7 +518,7 @@ final class AuthController extends Controller
         $slug = $base;
         $counter = 1;
 
-        while (Organization::query()->where('slug', $slug)->exists()) {
+        while (Organization::withTrashed()->where('slug', $slug)->exists()) {
             $counter++;
             $slug = "{$base}-{$counter}";
         }

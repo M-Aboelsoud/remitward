@@ -166,6 +166,7 @@ test('pending invitations can be resent and revoked to free team seats, and role
         ->assertUnprocessable();
 
     // Resend rotates token cleanly
+    $this->travel(6)->minutes();
     $this->withToken($token)
         ->withHeader('X-Organization-Id', $orgId)
         ->postJson("/api/v1/team/invitations/{$invId}/resend")

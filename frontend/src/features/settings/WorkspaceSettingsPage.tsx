@@ -12,6 +12,7 @@ import { apiClient } from '../../api/client';
 import { getApiErrorMessage } from '../../api/errors';
 import type { WorkspaceProfile } from '../../types/api';
 import { useAuth, useCan } from '../auth/authContext';
+import { WorkspaceDangerZone } from './WorkspaceDangerZone';
 
 const BUSINESS_TYPES = [
   'Digital Agency',
@@ -431,6 +432,7 @@ export function WorkspaceSettingsPage() {
           void syncCaches(updated);
         }}
       />
+      <WorkspaceDangerZone/>
     </div>
   );
 }

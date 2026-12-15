@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -11,6 +11,7 @@ import {
   PlusCircle,
   ShieldCheck,
   Trash2,
+  LogOut,
   User as UserIcon,
 } from 'lucide-react';
 import { apiClient, ORG_STORAGE_KEY } from '../../api/client';
@@ -29,6 +30,7 @@ function ProfileDetailsForm({
   const [jobTitle, setJobTitle] = useState(profile.job_title ?? '');
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -123,6 +125,9 @@ export function ProfilePage() {
 
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const [verifyNotice, setVerifyNotice] = useState<string | null>(null);
+
+  const queryClient = useQueryClient();
+  const [confirmLeaveOrgId, setConfirmLeaveOrgId] = useState<number | null>(null);
 
   // Password change state
   const [currentPassword, setCurrentPassword] = useState('');
@@ -220,6 +225,27 @@ export function ProfilePage() {
       navigate('/onboarding');
     },
     onError: (err) => setOrgError(getApiErrorMessage(err)),
+  });
+
+  const leaveOrgMutation = useMutation({
+    mutationFn: async (organizationId: number) => {
+      await apiClient.post(`/organizations/${organizationId}/leave`);
+    },
+    onSuccess: async (_data, leftOrgId) => {
+      setOrgError(null);
+      setConfirmLeaveOrgId(null);
+
+      if (activeOrganization?.id === leftOrgId) {
+        localStorage.removeItem(ORG_STORAGE_KEY);
+        queryClient.clear();
+      }
+
+      await refreshSession();
+    },
+    onError: (err) => {
+      setConfirmLeaveOrgId(null);
+      setOrgError(getApiErrorMessage(err));
+    },
   });
 
   const handleAvatarFile = (e: ChangeEvent<HTMLInputElement>) => {
@@ -420,11 +446,45 @@ export function ProfilePage() {
         {organizations.length > 0 ? (
           <ul className="divide-y divide-line rounded-lg border border-line">
             {organizations.map((org) => (
-              <li key={org.id} className="flex items-center justify-between px-4 py-2.5 text-xs">
-                <span className="font-semibold text-ink">{org.name}</span>
-                <span className="rounded-full border border-line bg-canvas px-2.5 py-0.5 text-[11px] font-semibold capitalize text-ink-muted">
-                  {org.role.replace('_', ' ')}
-                </span>
+              <li key={org.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold text-ink">{org.name}</span>
+                  <span className="rounded-full border border-line bg-canvas px-2.5 py-0.5 text-[11px] font-semibold capitalize text-ink-muted">
+                    {org.role.replace('_', ' ')}
+                  </span>
+                </div>
+
+                {confirmLeaveOrgId === org.id ? (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={leaveOrgMutation.isPending}
+                      onClick={() => leaveOrgMutation.mutate(org.id)}
+                      className="rounded bg-red-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                    >
+                      {leaveOrgMutation.isPending ? 'Leaving…' : 'Confirm Leave'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmLeaveOrgId(null)}
+                      className="rounded border border-line bg-canvas px-2 py-1 text-[11px] font-semibold text-ink"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOrgError(null);
+                      setConfirmLeaveOrgId(org.id);
+                    }}
+                    className="inline-flex items-center gap-1 rounded border border-line bg-canvas px-2.5 py-1 text-[11px] font-semibold text-ink-muted hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                  >
+                    <LogOut className="h-3 w-3" />
+                    Leave
+                  </button>
+                )}
               </li>
             ))}
           </ul>

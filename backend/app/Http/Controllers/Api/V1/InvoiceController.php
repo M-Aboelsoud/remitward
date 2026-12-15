@@ -19,10 +19,15 @@ use App\Support\Enums\PaymentSource;
 use App\Support\Finance\MoneyMath;
 use App\Support\Tenancy\TenantContext;
 use DomainException;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class InvoiceController extends Controller
 {
@@ -223,6 +228,8 @@ final class InvoiceController extends Controller
             'notes' => $p->notes,
             'recorded_by' => $p->recordedBy->name ?? 'System',
             'created_at' => $p->created_at->toIso8601String(),
+            'has_receipt' => $p->receipt_path !== null,
+            'receipt_name' => $p->receipt_original_name,
         ])->values();
 
         return response()->json([
@@ -314,9 +321,22 @@ final class InvoiceController extends Controller
             'payment_date' => ['required', 'date'],
             'reference' => ['nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'receipt' => ['nullable', 'file', 'mimes:pdf,png,jpg,jpeg,webp', 'max:5120'],
         ]);
 
         $organization = $this->tenantContext->organization();
+        $receiptPath = null;
+        $receiptOriginalName = null;
+        $receiptMimeType = null;
+
+        $receiptFile = $request->file('receipt');
+        if ($receiptFile instanceof UploadedFile) {
+            $extension = strtolower($receiptFile->getClientOriginalExtension() ?: 'bin');
+            $receiptPath = "receipts/org_{$organization->id}/".Str::uuid()->toString().".{$extension}";
+            $receiptOriginalName = mb_substr($receiptFile->getClientOriginalName(), 0, 255);
+            $receiptMimeType = $receiptFile->getClientMimeType();
+            Storage::disk('local')->put($receiptPath, $receiptFile->get());
+        }
 
         try {
             $payment = $this->ledgerService->recordPayment(
@@ -329,8 +349,15 @@ final class InvoiceController extends Controller
                 source: PaymentSource::Manual,
                 actor: $actor,
                 request: $request,
+                receiptPath: $receiptPath,
+                receiptOriginalName: $receiptOriginalName,
+                receiptMimeType: $receiptMimeType,
             );
         } catch (DomainException $e) {
+            if ($receiptPath !== null) {
+                Storage::disk('local')->delete($receiptPath);
+            }
+
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
@@ -348,9 +375,27 @@ final class InvoiceController extends Controller
                 'currency' => $payment->currency,
                 'payment_date' => $payment->payment_date->toDateString(),
                 'reference' => $payment->reference,
+                'has_receipt' => $payment->receipt_path !== null,
+                'receipt_name' => $payment->receipt_original_name,
             ],
             'invoice' => $this->serializeInvoice($invoice, $todayLocal),
         ], 201);
+    }
+
+    public function downloadReceipt(int $paymentId): StreamedResponse|JsonResponse
+    {
+        $payment = Payment::query()->findOrFail($paymentId);
+
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk('local');
+
+        if ($payment->receipt_path === null || ! $disk->exists($payment->receipt_path)) {
+            return response()->json(['message' => 'No receipt file attached to this ledger entry.'], 404);
+        }
+
+        $filename = $payment->receipt_original_name ?? "receipt-payment-{$payment->id}";
+
+        return $disk->download($payment->receipt_path, $filename);
     }
 
     public function reversePayment(Request $request, int $paymentId): JsonResponse
