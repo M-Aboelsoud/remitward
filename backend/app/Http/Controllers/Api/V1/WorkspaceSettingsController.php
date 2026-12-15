@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domains\Audit\Services\AuditLogger;
+use App\Domains\Collections\Models\CollectionTask;
 use App\Domains\Organizations\Models\Organization;
+use App\Domains\Organizations\Models\OrganizationInvitation;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\Enums\CollectionTaskStatus;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -178,5 +183,80 @@ final class WorkspaceSettingsController extends Controller
             'payment_instructions' => $organization->payment_instructions,
             'payment_link' => $organization->payment_link,
         ];
+    }
+
+    public function destroy(Request $request): JsonResponse
+    {
+        $actor = $request->user();
+
+        if (! $actor instanceof User) {
+            abort(401);
+        }
+
+        $organization = $this->tenantContext->organization();
+
+        $validated = $request->validate([
+            'confirmation_name' => ['required', 'string'],
+            'password' => ['required', 'string'],
+        ]);
+
+        if (trim($validated['confirmation_name']) !== $organization->name) {
+            return response()->json([
+                'message' => 'Workspace name confirmation does not match.',
+            ], 422);
+        }
+
+        if (! Hash::check($validated['password'], $actor->password)) {
+            return response()->json([
+                'message' => 'Incorrect account password.',
+            ], 422);
+        }
+
+        $subscription = $organization->activeSubscription()->with('plan')->first();
+        if (
+            $subscription !== null
+            && ($subscription->plan->monthly_price_cents ?? 0) > 0
+            && ! $subscription->cancel_at_period_end
+        ) {
+            return response()->json([
+                'message' => 'Please cancel your active paid subscription in Billing & Plans before closing this workspace.',
+            ], 422);
+        }
+
+        DB::transaction(function () use ($organization, $actor, $request): void {
+            CollectionTask::query()
+                ->where('organization_id', $organization->id)
+                ->whereIn('status', [
+                    CollectionTaskStatus::PendingApproval->value,
+                    CollectionTaskStatus::Approved->value,
+                ])
+                ->update([
+                    'status' => CollectionTaskStatus::Suppressed->value,
+                ]);
+
+            OrganizationInvitation::query()
+                ->where('organization_id', $organization->id)
+                ->delete();
+
+            $this->auditLogger->log(
+                organizationId: $organization->id,
+                action: 'organization.deleted',
+                entityType: 'organization',
+                entityId: $organization->id,
+                beforeData: ['name' => $organization->name, 'slug' => $organization->slug],
+                userId: $actor->id,
+                request: $request,
+            );
+
+            $organization->forceFill([
+                'deleted_by_user_id' => $actor->id,
+            ])->save();
+
+            $organization->delete();
+        });
+
+        return response()->json([
+            'message' => 'Workspace closed and scheduled for permanent purge after 30 days.',
+        ]);
     }
 }

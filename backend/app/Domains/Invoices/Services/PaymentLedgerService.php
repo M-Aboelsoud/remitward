@@ -43,6 +43,9 @@ final class PaymentLedgerService
         PaymentSource $source,
         User $actor,
         ?Request $request = null,
+        ?string $receiptPath = null,
+        ?string $receiptOriginalName = null,
+        ?string $receiptMimeType = null,
     ): Payment {
         $normalizedAmount = MoneyMath::normalize($amount);
 
@@ -61,6 +64,9 @@ final class PaymentLedgerService
             $source,
             $actor,
             $request,
+            $receiptPath,
+            $receiptOriginalName,
+            $receiptMimeType,
         ): Payment {
             /** @var Invoice $invoice */
             $invoice = Invoice::query()
@@ -97,6 +103,9 @@ final class PaymentLedgerService
                 'source' => $source,
                 'recorded_by_user_id' => $actor->id,
                 'notes' => $notes,
+                'receipt_path' => $receiptPath,
+                'receipt_original_name' => $receiptOriginalName,
+                'receipt_mime_type' => $receiptMimeType,
             ]);
 
             $this->recalculateInvoiceFromLedger($invoice, $organization->timezone);

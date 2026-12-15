@@ -35,6 +35,9 @@ use LogicException;
  * @property string|null $notes
  * @property Carbon $created_at
  * @property bool $is_sample
+ * @property string|null $receipt_path
+ * @property string|null $receipt_original_name
+ * @property string|null $receipt_mime_type
  */
 class Payment extends Model
 {
@@ -59,6 +62,9 @@ class Payment extends Model
         'recorded_by_user_id',
         'notes',
         'is_sample',
+        'receipt_path',
+        'receipt_original_name',
+        'receipt_mime_type',
     ];
 
     /**

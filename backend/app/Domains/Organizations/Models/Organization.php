@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
@@ -33,9 +34,13 @@ use Illuminate\Support\Carbon;
  * @property string|null $tax_id
  * @property string|null $payment_instructions
  * @property string|null $payment_link
+ * @property int|null $deleted_by_user_id
+ * @property Carbon|null $deleted_at
  */
 class Organization extends Model
 {
+    use SoftDeletes;
+
     /**
      * @var list<string>
      */
@@ -56,6 +61,7 @@ class Organization extends Model
         'tax_id',
         'payment_instructions',
         'payment_link',
+        'deleted_by_user_id',
     ];
 
     /**

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\AiCollectionsController;
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BillingController;
+use App\Http\Controllers\Api\V1\BillingWebhookController;
 use App\Http\Controllers\Api\V1\CollectionRuleController;
 use App\Http\Controllers\Api\V1\CollectionTaskController;
 use App\Http\Controllers\Api\V1\ContactController;
@@ -30,6 +31,9 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/auth/register', [AuthController::class, 'register']);
     Route::post('/auth/login', [AuthController::class, 'login']);
     Route::get('/billing/plans', [BillingController::class, 'plans']);
+
+    Route::post('/webhooks/billing/{provider}', [BillingWebhookController::class, 'handle'])
+        ->middleware('throttle:60,1');
 
     // Password Recovery & Email Verification
     Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword'])
@@ -61,6 +65,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/auth/verification/resend', [AuthController::class, 'resendVerification'])
             ->middleware('throttle:5,10');
         Route::post('/organizations', [AuthController::class, 'createOrganization']);
+        Route::post('/organizations/{organizationId}/leave', [AuthController::class, 'leaveOrganization']);
 
         Route::get('/profile', [ProfileController::class, 'show']);
         Route::patch('/profile', [ProfileController::class, 'update']);
@@ -97,6 +102,22 @@ Route::prefix('v1')->group(function (): void {
 
         Route::delete('/team/members/{userId}', [TeamController::class, 'removeMember'])
             ->middleware('permission:'.Permission::TeamManage->value);
+
+        // Subscription Checkout, Portal & Cancellation (Owner-Only)
+        Route::post('/billing/checkout', [BillingController::class, 'checkout'])
+            ->middleware('permission:'.Permission::BillingManage->value);
+        Route::post('/billing/portal', [BillingController::class, 'portal'])
+            ->middleware('permission:'.Permission::BillingManage->value);
+        Route::post('/billing/cancel', [BillingController::class, 'cancel'])
+            ->middleware('permission:'.Permission::BillingManage->value);
+
+        // Private Payment Receipt Download
+        Route::get('/payments/{paymentId}/receipt', [InvoiceController::class, 'downloadReceipt'])
+            ->middleware('permission:'.Permission::InvoicesView->value);
+
+        // Owner Self-Serve Workspace Soft-Delete
+        Route::delete('/settings/workspace', [WorkspaceSettingsController::class, 'destroy'])
+            ->middleware('permission:'.Permission::OrgDelete->value);
 
         // AR Command Center Analytics
         Route::get('/dashboard/summary', [DashboardController::class, 'summary'])

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domains\Audit\Models\AuditLog;
 use App\Domains\Audit\Services\AuditLogger;
 use App\Domains\Billing\Services\EntitlementService;
 use App\Domains\Organizations\Models\Organization;
@@ -103,6 +104,11 @@ final class TeamController extends Controller
             ->where('organization_id', $organization->id)
             ->whereHas('user', static fn ($q) => $q->where('email', $email))
             ->exists();
+
+        $rateLimited = $this->checkInviteRateLimit($organization->id, $email);
+        if ($rateLimited !== null) {
+            return $rateLimited;
+        }
 
         if ($alreadyMember) {
             return response()->json([
@@ -236,6 +242,15 @@ final class TeamController extends Controller
             return response()->json([
                 'message' => 'Only an Owner can resend an Owner invitation.',
             ], 403);
+        }
+
+        $rateLimited = $this->checkInviteRateLimit(
+            $organization->id,
+            strtolower($invitation->email)
+        );
+
+        if ($rateLimited !== null) {
+            return $rateLimited;
         }
 
         $plainToken = Str::random(48);
@@ -583,5 +598,34 @@ final class TeamController extends Controller
         );
 
         return response()->json(['message' => 'Member removed.']);
+    }
+
+    private function checkInviteRateLimit(int $organizationId, string $email): ?JsonResponse
+    {
+        $recentLogs = AuditLog::query()
+            ->where('organization_id', $organizationId)
+            ->whereIn('action', ['team.invitation.created', 'team.invitation.resent'])
+            ->where('created_at', '>=', now()->subDays(30))
+            ->orderByDesc('id')
+            ->get(['after_data', 'created_at']);
+
+        $matching = $recentLogs->filter(
+            static fn (AuditLog $log): bool => strtolower((string) ($log->after_data['email'] ?? '')) === $email
+        );
+
+        $latest = $matching->first();
+        if ($latest !== null && $latest->created_at->greaterThan(now()->subMinutes(5))) {
+            return response()->json([
+                'message' => "Please wait 5 minutes before sending another invitation to {$email}.",
+            ], 429);
+        }
+
+        if ($matching->count() >= 3) {
+            return response()->json([
+                'message' => "Maximum of 3 invitation emails per 30 days reached for {$email}.",
+            ], 429);
+        }
+
+        return null;
     }
 }

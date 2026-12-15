@@ -53,6 +53,10 @@ export function formatActionLabel(action: string): string {
     'organization.logo_removed': 'Company logo removed',
     'team.invitation.revoked': 'Team invitation revoked',
     'team.invitation.resent': 'Team invitation resent',
+    'billing.subscription.updated': 'Subscription plan updated',
+    'billing.subscription.cancel_scheduled': 'Subscription cancellation scheduled',
+    'organization.deleted': 'Workspace closed (30-day soft delete)',
+    'team.member.left': 'Team member left workspace',
   };
 
   return map[action] ?? action.replaceAll('.', ' ');
