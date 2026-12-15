@@ -77,172 +77,172 @@ Route::prefix('v1')->group(function (): void {
     // Tenant-scoped authenticated routes (requires X-Organization-Id)
     Route::middleware(['auth:sanctum', 'tenant'])->group(function (): void {
         Route::get('/organization', [OrganizationController::class, 'show'])
-            ->middleware('permission:' . Permission::DashboardView->value);
+            ->middleware('permission:'.Permission::DashboardView->value);
 
         Route::patch('/organization', [OrganizationController::class, 'update'])
-            ->middleware('permission:' . Permission::OrgSettingsWrite->value);
+            ->middleware('permission:'.Permission::OrgSettingsWrite->value);
 
         Route::get('/billing/entitlements', [BillingController::class, 'entitlements'])
-            ->middleware('permission:' . Permission::DashboardView->value);
+            ->middleware('permission:'.Permission::DashboardView->value);
 
         Route::get('/onboarding/state', [OnboardingController::class, 'state'])
-            ->middleware('permission:' . Permission::DashboardView->value);
+            ->middleware('permission:'.Permission::DashboardView->value);
 
         Route::patch('/onboarding/step', [OnboardingController::class, 'updateStep'])
-            ->middleware('permission:' . Permission::OrgSettingsWrite->value);
+            ->middleware('permission:'.Permission::OrgSettingsWrite->value);
 
         Route::get('/team', [TeamController::class, 'index'])
-            ->middleware('permission:' . Permission::TeamManage->value);
+            ->middleware('permission:'.Permission::TeamManage->value);
 
         Route::post('/team/invitations', [TeamController::class, 'invite'])
-            ->middleware('permission:' . Permission::TeamManage->value);
+            ->middleware('permission:'.Permission::TeamManage->value);
 
         Route::patch('/team/members/{userId}/role', [TeamController::class, 'updateRole'])
-            ->middleware('permission:' . Permission::TeamManage->value);
+            ->middleware('permission:'.Permission::TeamManage->value);
 
         Route::delete('/team/members/{userId}', [TeamController::class, 'removeMember'])
-            ->middleware('permission:' . Permission::TeamManage->value);
+            ->middleware('permission:'.Permission::TeamManage->value);
 
         // Subscription Checkout, Portal & Cancellation (Owner-Only)
         Route::post('/billing/checkout', [BillingController::class, 'checkout'])
-            ->middleware('permission:' . Permission::BillingManage->value);
+            ->middleware('permission:'.Permission::BillingManage->value);
         Route::post('/billing/portal', [BillingController::class, 'portal'])
-            ->middleware('permission:' . Permission::BillingManage->value);
+            ->middleware('permission:'.Permission::BillingManage->value);
         Route::post('/billing/cancel', [BillingController::class, 'cancel'])
-            ->middleware('permission:' . Permission::BillingManage->value);
+            ->middleware('permission:'.Permission::BillingManage->value);
 
         // Private Payment Receipt Download
         Route::get('/payments/{paymentId}/receipt', [InvoiceController::class, 'downloadReceipt'])
-            ->middleware('permission:' . Permission::InvoicesView->value);
+            ->middleware('permission:'.Permission::InvoicesView->value);
 
         // Owner Self-Serve Workspace Soft-Delete
         Route::delete('/settings/workspace', [WorkspaceSettingsController::class, 'destroy'])
-            ->middleware('permission:' . Permission::OrgDelete->value);
+            ->middleware('permission:'.Permission::OrgDelete->value);
 
         // AR Command Center Analytics
         Route::get('/dashboard/summary', [DashboardController::class, 'summary'])
-            ->middleware('permission:' . Permission::DashboardView->value);
+            ->middleware('permission:'.Permission::DashboardView->value);
 
         Route::delete('/team/invitations/{invitationId}', [TeamController::class, 'revokeInvitation'])
-            ->middleware('permission:' . Permission::TeamManage->value);
+            ->middleware('permission:'.Permission::TeamManage->value);
         Route::post('/team/invitations/{invitationId}/resend', [TeamController::class, 'resendInvitation'])
-            ->middleware('permission:' . Permission::TeamManage->value);
+            ->middleware('permission:'.Permission::TeamManage->value);
 
         // Workspace Settings & Branding
         Route::get('/settings/workspace', [WorkspaceSettingsController::class, 'show'])
-            ->middleware('permission:' . Permission::DashboardView->value);
+            ->middleware('permission:'.Permission::DashboardView->value);
         Route::patch('/settings/workspace', [WorkspaceSettingsController::class, 'update'])
-            ->middleware('permission:' . Permission::OrgSettingsWrite->value);
+            ->middleware('permission:'.Permission::OrgSettingsWrite->value);
         Route::post('/settings/workspace/logo', [WorkspaceSettingsController::class, 'uploadLogo'])
-            ->middleware('permission:' . Permission::OrgSettingsWrite->value);
+            ->middleware('permission:'.Permission::OrgSettingsWrite->value);
         Route::delete('/settings/workspace/logo', [WorkspaceSettingsController::class, 'deleteLogo'])
-            ->middleware('permission:' . Permission::OrgSettingsWrite->value);
+            ->middleware('permission:'.Permission::OrgSettingsWrite->value);
 
         // Full Filterable Audit Trail
         Route::get('/audit-logs', [AuditLogController::class, 'index'])
-            ->middleware('permission:' . Permission::AuditView->value);
+            ->middleware('permission:'.Permission::AuditView->value);
 
         // Historical Reports, Customer Statements & CSV Export
         Route::get('/reports/monthly-summary', [ReportsController::class, 'monthlySummary'])
-            ->middleware('permission:' . Permission::DashboardView->value);
+            ->middleware('permission:'.Permission::DashboardView->value);
         Route::get('/reports/customers/{customerId}/statement', [ReportsController::class, 'customerStatement'])
-            ->middleware('permission:' . Permission::InvoicesView->value);
+            ->middleware('permission:'.Permission::InvoicesView->value);
         Route::get('/reports/export/aging-csv', [ReportsController::class, 'exportAgingCsv'])
-            ->middleware('permission:' . Permission::InvoicesView->value);
+            ->middleware('permission:'.Permission::InvoicesView->value);
 
         // Collections Cadence & Task Queue
         Route::get('/collections/rules', [CollectionRuleController::class, 'index'])
-            ->middleware('permission:' . Permission::InvoicesView->value);
+            ->middleware('permission:'.Permission::InvoicesView->value);
         Route::post('/collections/rules', [CollectionRuleController::class, 'store'])
-            ->middleware('permission:' . Permission::CollectionsRulesWrite->value);
+            ->middleware('permission:'.Permission::CollectionsRulesWrite->value);
         Route::patch('/collections/rules/{ruleId}', [CollectionRuleController::class, 'update'])
-            ->middleware('permission:' . Permission::CollectionsRulesWrite->value);
+            ->middleware('permission:'.Permission::CollectionsRulesWrite->value);
         Route::delete('/collections/rules/{ruleId}', [CollectionRuleController::class, 'destroy'])
-            ->middleware('permission:' . Permission::CollectionsRulesWrite->value);
+            ->middleware('permission:'.Permission::CollectionsRulesWrite->value);
 
         Route::get('/collections/tasks', [CollectionTaskController::class, 'index'])
-            ->middleware('permission:' . Permission::InvoicesView->value);
+            ->middleware('permission:'.Permission::InvoicesView->value);
         Route::post('/collections/run', [CollectionTaskController::class, 'runScheduler'])
-            ->middleware('permission:' . Permission::CollectionsApprove->value);
+            ->middleware('permission:'.Permission::CollectionsApprove->value);
         Route::post('/collections/tasks/{taskId}/skip', [CollectionTaskController::class, 'skip'])
-            ->middleware('permission:' . Permission::CollectionsApprove->value);
+            ->middleware('permission:'.Permission::CollectionsApprove->value);
 
         // Payment Promises
         Route::get('/promises', [PromiseController::class, 'index'])
-            ->middleware('permission:' . Permission::InvoicesView->value);
+            ->middleware('permission:'.Permission::InvoicesView->value);
         Route::post('/invoices/{invoiceId}/promises', [PromiseController::class, 'store'])
-            ->middleware('permission:' . Permission::CollectionsApprove->value);
+            ->middleware('permission:'.Permission::CollectionsApprove->value);
         Route::patch('/promises/{promiseId}', [PromiseController::class, 'updateStatus'])
-            ->middleware('permission:' . Permission::CollectionsApprove->value);
+            ->middleware('permission:'.Permission::CollectionsApprove->value);
 
         // Disputes
         Route::get('/disputes', [DisputeController::class, 'index'])
-            ->middleware('permission:' . Permission::InvoicesView->value);
+            ->middleware('permission:'.Permission::InvoicesView->value);
         Route::post('/invoices/{invoiceId}/disputes', [DisputeController::class, 'store'])
-            ->middleware('permission:' . Permission::DisputesManage->value);
+            ->middleware('permission:'.Permission::DisputesManage->value);
         Route::post('/disputes/{disputeId}/resolve', [DisputeController::class, 'resolve'])
-            ->middleware('permission:' . Permission::DisputesManage->value);
+            ->middleware('permission:'.Permission::DisputesManage->value);
 
         // Customers
         Route::get('/customers', [CustomerController::class, 'index'])
-            ->middleware('permission:' . Permission::CustomersView->value);
+            ->middleware('permission:'.Permission::CustomersView->value);
         Route::post('/customers', [CustomerController::class, 'store'])
-            ->middleware('permission:' . Permission::CustomersWrite->value);
+            ->middleware('permission:'.Permission::CustomersWrite->value);
         Route::get('/customers/{customerId}', [CustomerController::class, 'show'])
-            ->middleware('permission:' . Permission::CustomersView->value);
+            ->middleware('permission:'.Permission::CustomersView->value);
         Route::patch('/customers/{customerId}', [CustomerController::class, 'update'])
-            ->middleware('permission:' . Permission::CustomersWrite->value);
+            ->middleware('permission:'.Permission::CustomersWrite->value);
         Route::post('/customers/{customerId}/toggle-pause', [CustomerController::class, 'togglePause'])
-            ->middleware('permission:' . Permission::CustomersWrite->value);
+            ->middleware('permission:'.Permission::CustomersWrite->value);
         Route::delete('/customers/{customerId}', [CustomerController::class, 'destroy'])
-            ->middleware('permission:' . Permission::CustomersWrite->value);
+            ->middleware('permission:'.Permission::CustomersWrite->value);
 
         // Invoices & Append-Only Payment Ledger
         Route::get('/invoices', [InvoiceController::class, 'index'])
-            ->middleware('permission:' . Permission::InvoicesView->value);
+            ->middleware('permission:'.Permission::InvoicesView->value);
         Route::post('/invoices', [InvoiceController::class, 'store'])
-            ->middleware('permission:' . Permission::InvoicesWrite->value);
+            ->middleware('permission:'.Permission::InvoicesWrite->value);
         Route::get('/invoices/{invoiceId}', [InvoiceController::class, 'show'])
-            ->middleware('permission:' . Permission::InvoicesView->value);
+            ->middleware('permission:'.Permission::InvoicesView->value);
         Route::patch('/invoices/{invoiceId}', [InvoiceController::class, 'update'])
-            ->middleware('permission:' . Permission::InvoicesWrite->value);
+            ->middleware('permission:'.Permission::InvoicesWrite->value);
         Route::post('/invoices/{invoiceId}/payments', [InvoiceController::class, 'recordPayment'])
-            ->middleware('permission:' . Permission::PaymentsRecord->value);
+            ->middleware('permission:'.Permission::PaymentsRecord->value);
         Route::post('/payments/{paymentId}/reverse', [InvoiceController::class, 'reversePayment'])
-            ->middleware('permission:' . Permission::PaymentsReverse->value);
+            ->middleware('permission:'.Permission::PaymentsReverse->value);
 
         // AI Drafting, Approval Dispatch, Reply Classification & Email Timeline
         Route::get('/ai/usage', [AiCollectionsController::class, 'usage'])
-            ->middleware('permission:' . Permission::DashboardView->value);
+            ->middleware('permission:'.Permission::DashboardView->value);
         Route::post('/collections/tasks/draft-batch', [AiCollectionsController::class, 'generateBatchDrafts'])
-            ->middleware('permission:' . Permission::CollectionsApprove->value);
+            ->middleware('permission:'.Permission::CollectionsApprove->value);
         Route::post('/collections/tasks/{taskId}/draft', [AiCollectionsController::class, 'generateDraft'])
-            ->middleware('permission:' . Permission::CollectionsApprove->value);
+            ->middleware('permission:'.Permission::CollectionsApprove->value);
         Route::patch('/collections/tasks/{taskId}/draft', [AiCollectionsController::class, 'updateDraft'])
-            ->middleware('permission:' . Permission::CollectionsApprove->value);
+            ->middleware('permission:'.Permission::CollectionsApprove->value);
         Route::post('/collections/tasks/{taskId}/approve-send', [AiCollectionsController::class, 'approveAndSend'])
-            ->middleware('permission:' . Permission::CollectionsSend->value);
+            ->middleware('permission:'.Permission::CollectionsSend->value);
         Route::get('/invoices/{invoiceId}/messages', [AiCollectionsController::class, 'invoiceMessages'])
-            ->middleware('permission:' . Permission::InvoicesView->value);
+            ->middleware('permission:'.Permission::InvoicesView->value);
         Route::post('/invoices/{invoiceId}/replies/classify', [AiCollectionsController::class, 'classifyReply'])
-            ->middleware('permission:' . Permission::CollectionsApprove->value);
+            ->middleware('permission:'.Permission::CollectionsApprove->value);
 
         // Sample Workspace Sandbox
         Route::post('/onboarding/sample-data', [OnboardingController::class, 'loadSampleData'])
-            ->middleware('permission:' . Permission::OrgSettingsWrite->value);
+            ->middleware('permission:'.Permission::OrgSettingsWrite->value);
         Route::delete('/onboarding/sample-data', [OnboardingController::class, 'clearSampleData'])
-            ->middleware('permission:' . Permission::OrgSettingsWrite->value);
+            ->middleware('permission:'.Permission::OrgSettingsWrite->value);
 
         // Smart CSV Invoice Importer
         Route::get('/imports', [ImportController::class, 'index'])
-            ->middleware('permission:' . Permission::InvoicesImport->value);
+            ->middleware('permission:'.Permission::InvoicesImport->value);
         Route::post('/imports/upload', [ImportController::class, 'upload'])
-            ->middleware('permission:' . Permission::InvoicesImport->value);
+            ->middleware('permission:'.Permission::InvoicesImport->value);
         Route::post('/imports/{batchId}/preview', [ImportController::class, 'preview'])
-            ->middleware('permission:' . Permission::InvoicesImport->value);
+            ->middleware('permission:'.Permission::InvoicesImport->value);
         Route::post('/imports/{batchId}/commit', [ImportController::class, 'commit'])
-            ->middleware('permission:' . Permission::InvoicesImport->value);
+            ->middleware('permission:'.Permission::InvoicesImport->value);
         Route::post('/imports/{batchId}/revert', [ImportController::class, 'revert'])
-            ->middleware('permission:' . Permission::InvoicesImport->value);
+            ->middleware('permission:'.Permission::InvoicesImport->value);
     });
 });
