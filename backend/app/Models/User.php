@@ -14,10 +14,21 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'password', 'job_title', 'avatar_path', 'terms_accepted_at'])]
+/**
+ * Immutable compliance & operational audit log.
+ * Records cannot be mutated or deleted through Eloquent once persisted.
+ *
+ * @property bool $is_super_admin
+ * @property Carbon|null $suspended_at
+ * @property string|null $suspended_reason
+ * @property Carbon|null $password_reset_required_at
+ */
+#[Fillable(['name', 'email', 'password', 'job_title', 'avatar_path', 'terms_accepted_at', 'is_super_admin', 'suspended_at', 'suspended_reason'])]
 #[Hidden(['password', 'remember_token'])]
+
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -35,6 +46,9 @@ class User extends Authenticatable
             'terms_accepted_at' => 'datetime',
             'last_login_at' => 'datetime',
             'password' => 'hashed',
+            'is_super_admin' => 'boolean',
+            'suspended_at' => 'datetime',
+            'password_reset_required_at' => 'datetime',
         ];
     }
 

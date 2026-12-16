@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\V1\Admin\AdminOrganizationController;
+use App\Http\Controllers\Api\V1\Admin\AdminOverviewController;
+use App\Http\Controllers\Api\V1\Admin\AdminTicketController;
+use App\Http\Controllers\Api\V1\Admin\AdminUserController;
 use App\Http\Controllers\Api\V1\AiCollectionsController;
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -21,6 +25,7 @@ use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\PromiseController;
 use App\Http\Controllers\Api\V1\ReportsController;
 use App\Http\Controllers\Api\V1\ResendWebhookController;
+use App\Http\Controllers\Api\V1\SupportTicketController;
 use App\Http\Controllers\Api\V1\TeamController;
 use App\Http\Controllers\Api\V1\WorkspaceSettingsController;
 use App\Support\Enums\Permission;
@@ -72,6 +77,47 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/profile/avatar', [ProfileController::class, 'uploadAvatar']);
         Route::delete('/profile/avatar', [ProfileController::class, 'deleteAvatar']);
         Route::put('/profile/password', [ProfileController::class, 'updatePassword']);
+
+        // Authenticated Customer Support Tickets
+        Route::get('/support/tickets', [SupportTicketController::class, 'index']);
+        Route::post('/support/tickets', [SupportTicketController::class, 'store'])
+            ->middleware('throttle:3,15');
+        Route::get('/support/tickets/{ticketId}', [SupportTicketController::class, 'show']);
+        Route::post('/support/tickets/{ticketId}/replies', [SupportTicketController::class, 'reply'])
+            ->middleware('throttle:10,5');
+        Route::post('/support/tickets/{ticketId}/close', [SupportTicketController::class, 'close'])
+            ->middleware('throttle:10,5');
+    });
+
+    // Isolated Platform Super-Admin Portal
+    Route::middleware(['auth:sanctum', 'super_admin'])->prefix('admin')->group(function (): void {
+        Route::get('/overview', [AdminOverviewController::class, 'summary']);
+
+        // User Support Tools
+        Route::get('/users', [AdminUserController::class, 'index']);
+        Route::post('/users/{userId}/force-password-reset', [AdminUserController::class, 'forcePasswordReset']);
+        Route::post('/users/{userId}/verify-email', [AdminUserController::class, 'verifyEmail']);
+        Route::patch('/users/{userId}/email', [AdminUserController::class, 'updateEmail']);
+        Route::post('/users/{userId}/revoke-sessions', [AdminUserController::class, 'revokeSessions']);
+        Route::post('/users/{userId}/toggle-suspend', [AdminUserController::class, 'toggleSuspend']);
+
+        // Workspace / Billing / Membership Intervention & Impersonation
+        Route::get('/organizations', [AdminOrganizationController::class, 'index']);
+        Route::get('/organizations/{organizationId}', [AdminOrganizationController::class, 'show']);
+        Route::post('/organizations/{organizationId}/plan', [AdminOrganizationController::class, 'updatePlan']);
+        Route::post('/organizations/{organizationId}/overrides', [AdminOrganizationController::class, 'setOverride']);
+        Route::delete('/organizations/{organizationId}/overrides/{overrideId}', [AdminOrganizationController::class, 'deleteOverride']);
+        Route::post('/organizations/{organizationId}/members', [AdminOrganizationController::class, 'addOrUpdateMember']);
+        Route::delete('/organizations/{organizationId}/members/{userId}', [AdminOrganizationController::class, 'removeMember']);
+        Route::post('/organizations/{organizationId}/toggle-suspend', [AdminOrganizationController::class, 'toggleSuspend']);
+        Route::post('/organizations/{organizationId}/restore', [AdminOrganizationController::class, 'restore']);
+        Route::post('/organizations/{organizationId}/impersonate', [AdminOrganizationController::class, 'impersonate']);
+
+        // Support Ticket Desk
+        Route::get('/tickets', [AdminTicketController::class, 'index']);
+        Route::get('/tickets/{ticketId}', [AdminTicketController::class, 'show']);
+        Route::patch('/tickets/{ticketId}', [AdminTicketController::class, 'update']);
+        Route::post('/tickets/{ticketId}/replies', [AdminTicketController::class, 'reply']);
     });
 
     // Tenant-scoped authenticated routes (requires X-Organization-Id)

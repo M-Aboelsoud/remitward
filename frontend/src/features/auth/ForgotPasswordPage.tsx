@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, CheckCircle2, Mail } from 'lucide-react';
 import { apiClient } from '../../api/client';
 import { getApiErrorMessage } from '../../api/errors';
 
 export function ForgotPasswordPage() {
-  const [email, setEmail] = useState('');
+  const [searchParams] = useSearchParams();
+  const isForcedReset = searchParams.get('forced') === '1';
+  const [email, setEmail] = useState(() => searchParams.get('email') ?? '');
   const [submitting, setSubmitting] = useState(false);
   const [submittedMessage, setSubmittedMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +39,14 @@ export function ForgotPasswordPage() {
         <p className="mt-1 text-xs leading-relaxed text-ink-muted">
           Enter the email address associated with your RemitWard account and we will send a secure 60-minute reset link.
         </p>
+        {isForcedReset && !submittedMessage ? (
+          <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-950">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+            <span>
+              <strong>Security notice:</strong> For security reasons, you need to reset your account password before signing in. Use the reset link already sent to your inbox, or request a fresh one below.
+            </span>
+          </div>
+        ) : null}
 
         {submittedMessage ? (
           <div className="mt-5 space-y-4">

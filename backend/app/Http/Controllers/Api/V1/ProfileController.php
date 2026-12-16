@@ -160,6 +160,7 @@ final class ProfileController extends Controller
             'last_login_at' => $user->last_login_at !== null
                 ? Carbon::parse($user->last_login_at)->toIso8601String()
                 : null,
+            'is_super_admin' => $user->is_super_admin,
         ];
     }
 }

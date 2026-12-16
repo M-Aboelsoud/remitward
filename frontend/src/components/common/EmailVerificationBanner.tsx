@@ -5,12 +5,12 @@ import { getApiErrorMessage } from '../../api/errors';
 import { useAuth } from '../../features/auth/authContext';
 
 export function EmailVerificationBanner() {
-  const { user } = useAuth();
+  const { user, impersonation } = useAuth();
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  if (!user || user.email_verified_at) {
+  if (!user || user.email_verified_at || impersonation?.active) {
     return null;
   }
 

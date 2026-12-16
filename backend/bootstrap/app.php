@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Middleware\EnforceSupportReadOnly;
 use App\Http\Middleware\RequirePermission;
+use App\Http\Middleware\RequireSuperAdmin;
 use App\Http\Middleware\ResolveOrganization;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,6 +19,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'tenant' => ResolveOrganization::class,
             'permission' => RequirePermission::class,
+            'super_admin' => RequireSuperAdmin::class,
+        ]);
+
+        $middleware->api(append: [
+            EnforceSupportReadOnly::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

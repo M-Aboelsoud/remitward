@@ -10,6 +10,8 @@ use App\Models\User;
 use App\Support\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
+use Laravel\Sanctum\PersonalAccessToken;
+use Laravel\Sanctum\TransientToken;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -53,7 +55,26 @@ final class ResolveOrganization
             ], 404);
         }
 
-        $this->tenantContext->set($membership->organization, $membership->role);
+        $organization = $membership->organization;
+        $this->tenantContext->set($organization, $membership->role);
+        /** @var PersonalAccessToken|TransientToken|null $token */
+        $token = $user->currentAccessToken();
+
+        $isReadOnlySupport = $token instanceof PersonalAccessToken
+            && is_array($token->abilities)
+            && in_array('support:read_only', $token->abilities, true);
+
+        if ($organization->suspended_at !== null && ! $isReadOnlySupport) {
+            return response()->json([
+                'message' => 'This workspace has been suspended by platform administration. Please contact support.',
+            ], 403);
+        }
+
+        if ($isReadOnlySupport && ! in_array("impersonate_org:{$organization->id}", $token->abilities, true)) {
+            return response()->json([
+                'message' => 'This support inspection session is strictly scoped to a single workspace.',
+            ], 403);
+        }
 
         return $next($request);
     }

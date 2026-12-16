@@ -1,5 +1,10 @@
 import { createContext, useContext } from 'react';
-import type { OrganizationMembershipSummary, Permission, User } from '../../types/api';
+import type {
+  ImpersonationState,
+  OrganizationMembershipSummary,
+  Permission,
+  User,
+} from '../../types/api';
 
 export interface RegisterPayload {
   name: string;
@@ -16,6 +21,7 @@ export interface AuthContextValue {
   user: User | null;
   organizations: OrganizationMembershipSummary[];
   activeOrganization: OrganizationMembershipSummary | null;
+  impersonation: ImpersonationState | null;
   isAuthenticated: boolean;
   isBootstrapping: boolean;
   login: (email: string, password: string) => Promise<void>;
@@ -23,6 +29,8 @@ export interface AuthContextValue {
   logout: () => Promise<void>;
   switchOrganization: (organizationId: number) => void;
   refreshSession: () => Promise<void>;
+  startImpersonation: (token: string, organizationId: number) => Promise<void>;
+  exitImpersonation: () => Promise<boolean>;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

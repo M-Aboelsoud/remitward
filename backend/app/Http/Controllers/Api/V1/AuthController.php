@@ -96,6 +96,19 @@ final class AuthController extends Controller
 
         $user = User::query()->where('email', strtolower(trim($validated['email'])))->first();
 
+        if ($user->suspended_at !== null) {
+            return response()->json([
+                'message' => 'Your account has been suspended. Please contact support for assistance.',
+            ], 403);
+        }
+
+        if ($user->password_reset_required_at !== null) {
+            return response()->json([
+                'code' => 'password_reset_required',
+                'message' => 'For security reasons, you must reset your account password before signing in. Use the link emailed to you or request a fresh reset link.',
+            ], 403);
+        }
+
         if ($user === null || ! Hash::check($validated['password'], $user->password)) {
             return response()->json([
                 'message' => 'Invalid credentials.',
@@ -115,15 +128,55 @@ final class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
+
         $user = $request->user();
+        $impersonation = null;
+        /** @var PersonalAccessToken|TransientToken|null $token */
+        $token = $user->currentAccessToken();
 
         if (! $user instanceof User) {
             abort(401);
         }
 
+        if (
+            $token instanceof PersonalAccessToken
+            && is_array($token->abilities)
+            && in_array('support:read_only', $token->abilities, true)
+        ) {
+            $impersonatedOrgId = null;
+            foreach ($token->abilities as $ability) {
+                if (is_string($ability) && str_starts_with($ability, 'impersonate_org:')) {
+                    $impersonatedOrgId = (int) substr($ability, strlen('impersonate_org:'));
+                }
+            }
+
+            $impersonation = [
+                'active' => true,
+                'read_only' => true,
+                'organization_id' => $impersonatedOrgId,
+                'expires_at' => $token->expires_at?->toIso8601String(),
+            ];
+        }
+
+        $memberships = $this->serializeMemberships($user);
+
+        if ($impersonation !== null && $impersonation['organization_id'] !== null) {
+            $pinnedOrgId = $impersonation['organization_id'];
+            $filtered = [];
+
+            foreach ($memberships as $membership) {
+                if ((int) ($membership['id'] ?? 0) === $pinnedOrgId) {
+                    $filtered[] = $membership;
+                }
+            }
+
+            $memberships = $filtered;
+        }
+
         return response()->json([
             'user' => $this->serializeUser($user),
-            'organizations' => $this->serializeMemberships($user),
+            'organizations' => $memberships,
+            'impersonation' => $impersonation,
         ]);
     }
 
@@ -309,6 +362,7 @@ final class AuthController extends Controller
         DB::transaction(static function () use ($user, $validated, $email): void {
             $user->forceFill([
                 'password' => Hash::make($validated['password']),
+                'password_reset_required_at' => null,
             ])->save();
 
             // Revoke prior API tokens after password reset
@@ -473,6 +527,7 @@ final class AuthController extends Controller
             'last_login_at' => $user->last_login_at !== null
                 ? Carbon::parse($user->last_login_at)->toIso8601String()
                 : null,
+            'is_super_admin' => $user->is_super_admin,
         ];
     }
 
