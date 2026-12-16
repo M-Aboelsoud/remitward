@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { AlertCircle, CheckCircle2, Clock, Mail, MessageSquare, ShieldCheck } from 'lucide-react';
 import { apiClient } from '../../api/client';
 import { getApiErrorMessage } from '../../api/errors';
+import { SeoHead } from '../../components/seo/SeoHead';
 
 const CONTACT_TOPICS = [
   'Product & Onboarding',
@@ -50,6 +51,11 @@ export function ContactPage() {
 
   return (
     <div className="py-14 lg:py-20">
+      <SeoHead
+        title="Contact Sales & Support"
+        description="Reach the RemitWard team for CSV onboarding, custom enterprise seat or invoice overrides, security reviews, and billing questions."
+        canonicalPath="/contact"
+      />
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
         {/* Left Column: Direct Channels */}
         <div className="space-y-6 lg:col-span-5">

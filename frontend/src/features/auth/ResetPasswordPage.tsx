@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, KeyRound } from 'lucide-react';
 import { apiClient } from '../../api/client';
 import { getApiErrorMessage } from '../../api/errors';
+import { SeoHead } from '../../components/seo/SeoHead';
 
 export function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
@@ -57,6 +58,7 @@ export function ResetPasswordPage() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-14 sm:py-20">
+      <SeoHead noIndex title="Reset Password"/>
       <div className="rounded-2xl border border-line bg-surface p-6 shadow-xs sm:p-8">
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
           <KeyRound className="h-5 w-5" />

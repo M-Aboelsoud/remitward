@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
 import { getApiErrorMessage } from '../../api/errors';
 import { useAuth } from './authContext';
+import { BrandLogo } from '../../components/brand/BrandLogo';
+import { SeoHead } from '../../components/seo/SeoHead';
 
 const CURRENCIES = ['USD', 'QAR', 'EUR', 'GBP', 'AED', 'SAR'];
 
@@ -47,10 +49,11 @@ export function RegisterPage() {
 
   return (
     <div className="flex min-h-screen flex-col justify-center bg-canvas px-4 py-10 sm:px-6">
+      <SeoHead noIndex title="Create Account"/>
       <div className="mx-auto w-full max-w-lg">
         <div className="mb-6 flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-md bg-brand-600 text-sm font-bold text-white">
-            RW
+            <BrandLogo showWordmark size="lg"/>
           </div>
           <div>
             <h1 className="text-base font-semibold text-ink">RemitWard</h1>

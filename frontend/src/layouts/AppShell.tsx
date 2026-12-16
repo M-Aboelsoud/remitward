@@ -7,6 +7,8 @@ import { SampleDataBanner } from '../components/finance/SampleDataBanner';
 import { EmailVerificationBanner } from '../components/common/EmailVerificationBanner';
 import { NoWorkspaceRecovery } from '../components/common/NoWorkspaceRecovery';
 import { SupportImpersonationBanner } from '../components/common/SupportImpersonationBanner';
+import { BrandLogo } from '../components/brand/BrandLogo';
+import { SeoHead } from '../components/seo/SeoHead';
 
 const ROLE_LABELS: Record<string, string> = {
   owner: 'Owner',
@@ -29,25 +31,17 @@ export function AppShell() {
   const renderSidebarContent = () => (
     <div className="flex h-full flex-col bg-surface">
       {/* Brand header */}
-      <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-4">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-brand-600 text-sm font-bold text-white shadow-xs">
-            RW
-          </div>
-          <div className="leading-tight">
-            <div className="text-sm font-semibold tracking-tight text-ink">RemitWard</div>
-            <div className="text-[11px] font-medium text-ink-muted">Financial Operations</div>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen(false)}
-          className="flex h-10 w-10 items-center justify-center rounded-md text-ink-muted hover:bg-slate-100 hover:text-ink lg:hidden"
-          aria-label="Close navigation"
-        >
-          <X className="h-5 w-5" />
-        </button>
-      </div>
+   <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-4">
+     <BrandLogo size="md" showWordmark showSubtitle />
+     <button
+       type="button"
+       onClick={() => setMobileMenuOpen(false)}
+       className="flex h-10 w-10 items-center justify-center rounded-md text-ink-muted hover:bg-slate-100 hover:text-ink lg:hidden"
+       aria-label="Close navigation"
+     >
+       <X className="h-5 w-5" />
+     </button>
+   </div>
 
       {/* Organization Switcher */}
       <div className="border-b border-line p-3">
@@ -204,6 +198,10 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen bg-canvas">
+      <SeoHead
+        title={activeOrganization ? `${activeOrganization.name} — Console` : 'Operations Console'}
+        noIndex
+      />
       {/* Desktop Fixed Rail */}
       <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:w-64 lg:border-r lg:border-line print:hidden">
         {renderSidebarContent()}

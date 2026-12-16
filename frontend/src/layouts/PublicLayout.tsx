@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { ArrowRight, Menu, ShieldCheck, X } from 'lucide-react';
 import { useAuth } from '../features/auth/authContext';
+import { BrandLogo } from '../components/brand/BrandLogo';
 
 const NAV_LINKS = [
   { label: 'How It Works', to: '/#workflow' },
@@ -20,16 +21,11 @@ export function PublicLayout() {
       {/* Top Public Navbar */}
       <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-xs">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 text-sm font-bold tracking-tight text-white shadow-2xs">
-              RW
-            </div>
-            <div>
-              <span className="text-base font-bold tracking-tight text-ink">RemitWard</span>
-              <span className="ml-2 hidden rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-700 sm:inline-block">
-                B2B AR
-              </span>
-            </div>
+          <Link to="/" className="flex items-center gap-2">
+            <BrandLogo size="md" showWordmark />
+            <span className="hidden rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-700 sm:inline-block">
+              B2B AR
+            </span>
           </Link>
 
           {/* Desktop Navigation */}
@@ -175,12 +171,7 @@ export function PublicLayout() {
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
             <div className="space-y-3 md:col-span-2">
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-xs font-bold text-white">
-                  RW
-                </div>
-                <span className="text-base font-bold text-ink">RemitWard</span>
-              </div>
+              <BrandLogo size="md" showWordmark />
               <p className="max-w-sm text-xs leading-relaxed text-ink-muted">
                 Accounts receivable automation with deterministic decimal accounting, hard suppression guardrails, and human-approved AI follow-ups for B2B teams.
               </p>

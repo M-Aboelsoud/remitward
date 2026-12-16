@@ -15,6 +15,8 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../auth/authContext';
+import { SeoHead } from '../../components/seo/SeoHead';
+import { ORGANIZATION_JSON_LD, SOFTWARE_APPLICATION_JSON_LD } from '../../config/seo';
 
 const WORKFLOW_STEPS = [
   {
@@ -86,6 +88,12 @@ export function LandingPage() {
 
   return (
     <div>
+      <SeoHead
+        title="B2B Accounts Receivable & Human-Approved Collections"
+        description="Collect overdue B2B invoices faster with human-approved AI follow-ups, exact decimal payment ledgers, dispute & promise guardrails, and immutable audit logs."
+        canonicalPath="/"
+        structuredData={[SOFTWARE_APPLICATION_JSON_LD, ORGANIZATION_JSON_LD]}
+      />
       {/* Hero Section */}
       <section className="border-b border-line bg-surface">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:items-center lg:px-8 lg:py-20">

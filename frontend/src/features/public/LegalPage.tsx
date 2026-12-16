@@ -1,3 +1,4 @@
+import { SeoHead } from '../../components/seo/SeoHead';
 interface LegalPageProps {
   variant: 'terms' | 'privacy' | 'refund';
 }
@@ -8,9 +9,25 @@ export function LegalPage({ variant }: LegalPageProps) {
     privacy: 'Privacy Policy',
     refund: 'Refund & Cancellation Policy',
   };
+  
+  const seoDescriptions: Record<LegalPageProps['variant'], string> = {
+  terms: 'Terms of Service governing commercial B2B accounts receivable access and subscriptions on RemitWard.',
+  privacy: 'Privacy Policy detailing GDPR/UK GDPR Data Controller and Data Processor roles, sub-processors, and tenant security on RemitWard.',
+  refund: 'Refund and Cancellation Policy for RemitWard paid subscriptions, including our 14-day initial upgrade refund window.',
+};
+  const canonicalPaths: Record<LegalPageProps['variant'], string> = {
+    terms: '/terms',
+    privacy: '/privacy',
+    refund: '/refund-policy',
+  };
 
   return (
     <div className="py-14 lg:py-20">
+      <SeoHead
+        title={titles[variant]}
+        description={seoDescriptions[variant]}
+        canonicalPath={canonicalPaths[variant]}
+      />
       <div className="mx-auto max-w-3xl space-y-6 px-4 sm:px-6 lg:px-8">
         <div className="border-b border-line pb-5">
           <div className="text-xs font-semibold uppercase tracking-wider text-brand-700">

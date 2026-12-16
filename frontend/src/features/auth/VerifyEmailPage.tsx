@@ -4,6 +4,7 @@ import { AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { apiClient } from '../../api/client';
 import { getApiErrorMessage } from '../../api/errors';
 import { useAuth } from './authContext';
+import { SeoHead } from '../../components/seo/SeoHead';
 
 export function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
@@ -54,6 +55,7 @@ export function VerifyEmailPage() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-16">
+      <SeoHead noIndex title="Verify Email"/>
       <div className="rounded-2xl border border-line bg-surface p-6 text-center shadow-xs sm:p-8">
         {isPending ? (
           <p className="text-sm text-ink-muted">Confirming your email address…</p>
