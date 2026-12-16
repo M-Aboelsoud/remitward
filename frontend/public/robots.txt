@@ -1,0 +1,25 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /onboarding
+Disallow: /invoices
+Disallow: /customers
+Disallow: /imports
+Disallow: /queue
+Disallow: /collections/
+Disallow: /reports
+Disallow: /audit-logs
+Disallow: /team
+Disallow: /billing
+Disallow: /settings
+Disallow: /profile
+Disallow: /support
+Disallow: /admin
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify-email
+Disallow: /accept-invite
+
+Sitemap: https://remitward.com/sitemap.xml

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../auth/authContext';
+import { SeoHead } from '../../components/seo/SeoHead';
 
 const PLANS = [
   {
@@ -88,12 +89,31 @@ const FAQS = [
   },
 ];
 
+const PRICING_FAQ_JSON_LD: Record<string, unknown> = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: FAQS.map((item) => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: item.a,
+    },
+  })),
+};
+
 export function PricingPage() {
   const { user } = useAuth();
   const isSignedIn = Boolean(user);
 
   return (
     <div className="py-14 lg:py-20">
+      <SeoHead
+        title="Pricing — Free Starter to Managed B2B AR Plans"
+        description="Start free on RemitWard Starter (10 active unpaid invoices, 50 AI credits/mo) and scale cleanly to Growth, Pro, Managed, or Custom enterprise overrides."
+        canonicalPath="/pricing"
+        structuredData={PRICING_FAQ_JSON_LD}
+      />
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mx-auto max-w-2xl text-center">

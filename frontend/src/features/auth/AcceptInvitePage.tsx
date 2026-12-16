@@ -14,6 +14,8 @@ import { apiClient, ORG_STORAGE_KEY, TOKEN_STORAGE_KEY } from '../../api/client'
 import { getApiErrorMessage } from '../../api/errors';
 import type { InvitationPreview, OrganizationRole } from '../../types/api';
 import { useAuth } from './authContext';
+import { SeoHead } from '../../components/seo/SeoHead';
+
 
 function formatRoleLabel(role: OrganizationRole): string {
   const map: Record<OrganizationRole, string> = {
@@ -195,6 +197,7 @@ export function AcceptInvitePage() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-14 sm:py-20">
+      <SeoHead noIndex title="Accept Invitation"/>
       <div className="rounded-2xl border border-line bg-surface p-6 shadow-xs sm:p-8">
         {/* Invitation Context Header */}
         <div className="border-b border-line pb-5">

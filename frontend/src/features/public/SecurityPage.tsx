@@ -10,6 +10,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../auth/authContext';
+import { SeoHead } from '../../components/seo/SeoHead';
 
 const PILLARS = [
   {
@@ -56,6 +57,11 @@ export function SecurityPage() {
 
   return (
     <div className="py-14 lg:py-20">
+      <SeoHead
+        title="Security, Tenant Isolation & Audit Governance"
+        description="Learn how RemitWard protects B2B financial ledgers with tenant-scoped database isolation, 4-tier RBAC, append-only payment entries, and HMAC-verified webhooks."
+        canonicalPath="/security"
+      />
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">

@@ -106,7 +106,7 @@ final class TransactionalMailService
         <html lang="en">
         <body style="margin:0;padding:24px;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f172a;">
           <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
-            <div style="padding:20px 24px;border-bottom:1px solid #e2e8f0;background:#0f172a;color:#ffffff;font-weight:700;font-size:16px;letter-spacing:-0.01em;">
+            <div style="padding:20px 24px;border-bottom:1px solid #e2e8f0;background:#1d4ed8;color:#ffffff;font-weight:700;font-size:16px;letter-spacing:-0.01em;">
               RemitWard
             </div>
             <div style="padding:28px 24px;">
@@ -115,7 +115,12 @@ final class TransactionalMailService
               {$buttonHtml}
             </div>
             <div style="padding:16px 24px;border-top:1px solid #e2e8f0;background:#f8fafc;font-size:12px;color:#64748b;">
-              Sent by RemitWard Accounts Receivable · If you did not expect this message, you can safely ignore it.
+            <p style="margin:0 0 8px 0;">
+                Sent by RemitWard Accounts Receivable · If you did not expect this message, you can safely ignore it.
+            </p>
+            <a href="https://remitward.com" style="color:#1d4ed8;text-decoration:none;font-weight:600;">
+                Visit RemitWard
+            </a>
             </div>
           </div>
         </body>
