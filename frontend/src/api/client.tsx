@@ -2,6 +2,8 @@ import axios from 'axios';
 
 export const TOKEN_STORAGE_KEY = 'remitward_token';
 export const ORG_STORAGE_KEY = 'remitward_org_id';
+export const ADMIN_BACKUP_TOKEN_KEY = 'remitward_admin_backup_token';
+export const ADMIN_BACKUP_ORG_KEY = 'remitward_admin_backup_org_id';
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000/api/v1',
@@ -44,6 +46,22 @@ apiClient.interceptors.response.use(
       const isPublicAuthCall = PUBLIC_AUTH_ENDPOINTS.some((path) => requestUrl.includes(path));
 
       if (!isPublicAuthCall && localStorage.getItem(TOKEN_STORAGE_KEY)) {
+        const backupToken = sessionStorage.getItem(ADMIN_BACKUP_TOKEN_KEY);
+        const backupOrg = sessionStorage.getItem(ADMIN_BACKUP_ORG_KEY);
+
+        if (backupToken) {
+          localStorage.setItem(TOKEN_STORAGE_KEY, backupToken);
+          if (backupOrg) {
+            localStorage.setItem(ORG_STORAGE_KEY, backupOrg);
+          } else {
+            localStorage.removeItem(ORG_STORAGE_KEY);
+          }
+          sessionStorage.removeItem(ADMIN_BACKUP_TOKEN_KEY);
+          sessionStorage.removeItem(ADMIN_BACKUP_ORG_KEY);
+          window.location.assign('/admin');
+          return Promise.reject(error);
+        }
+
         localStorage.removeItem(TOKEN_STORAGE_KEY);
         localStorage.removeItem(ORG_STORAGE_KEY);
 

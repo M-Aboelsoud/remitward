@@ -1,12 +1,23 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { apiClient, ORG_STORAGE_KEY, TOKEN_STORAGE_KEY } from '../../api/client';
-import type { OrganizationMembershipSummary, User } from '../../types/api';
+import {
+  ADMIN_BACKUP_ORG_KEY,
+  ADMIN_BACKUP_TOKEN_KEY,
+  apiClient,
+  ORG_STORAGE_KEY,
+  TOKEN_STORAGE_KEY,
+} from '../../api/client';
+import type {
+  ImpersonationState,
+  OrganizationMembershipSummary,
+  User,
+} from '../../types/api';
 import { AuthContext, type RegisterPayload } from './authContext';
 
 interface AuthMeResponse {
   user: User;
   organizations: OrganizationMembershipSummary[];
+  impersonation?: ImpersonationState | null;
 }
 
 interface LoginResponse {
@@ -25,6 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [organizations, setOrganizations] = useState<OrganizationMembershipSummary[]>([]);
+  const [impersonation, setImpersonation] = useState<ImpersonationState | null>(null);
   const [activeOrgId, setActiveOrgId] = useState<number | null>(() => {
     const raw = localStorage.getItem(ORG_STORAGE_KEY);
     return raw && /^\d+$/.test(raw) ? Number(raw) : null;
@@ -33,34 +45,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     Boolean(localStorage.getItem(TOKEN_STORAGE_KEY))
   );
 
-  const syncOrganizations = useCallback((orgs: OrganizationMembershipSummary[], preferredId?: number | null) => {
-    setOrganizations(orgs);
+  const syncOrganizations = useCallback(
+    (orgs: OrganizationMembershipSummary[], preferredId?: number | null) => {
+      setOrganizations(orgs);
 
-    const savedId = preferredId ?? (Number(localStorage.getItem(ORG_STORAGE_KEY)) || null);
-    const matched = orgs.find((o) => o.id === savedId) ?? orgs[0] ?? null;
+      const savedId = preferredId ?? (Number(localStorage.getItem(ORG_STORAGE_KEY)) || null);
+      const matched = orgs.find((o) => o.id === savedId) ?? orgs[0] ?? null;
 
-    if (matched) {
-      localStorage.setItem(ORG_STORAGE_KEY, String(matched.id));
-      setActiveOrgId(matched.id);
-    } else {
-      localStorage.removeItem(ORG_STORAGE_KEY);
-      setActiveOrgId(null);
-    }
-  }, []);
+      if (matched) {
+        localStorage.setItem(ORG_STORAGE_KEY, String(matched.id));
+        setActiveOrgId(matched.id);
+      } else {
+        localStorage.removeItem(ORG_STORAGE_KEY);
+        setActiveOrgId(null);
+      }
+    },
+    []
+  );
 
   const clearSession = useCallback(() => {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     localStorage.removeItem(ORG_STORAGE_KEY);
+    sessionStorage.removeItem(ADMIN_BACKUP_TOKEN_KEY);
+    sessionStorage.removeItem(ADMIN_BACKUP_ORG_KEY);
     setUser(null);
     setOrganizations([]);
     setActiveOrgId(null);
+    setImpersonation(null);
     queryClient.clear();
   }, [queryClient]);
 
   const refreshSession = useCallback(async () => {
     const { data } = await apiClient.get<AuthMeResponse>('/auth/me');
     setUser(data.user);
-    syncOrganizations(data.organizations);
+    setImpersonation(data.impersonation ?? null);
+    syncOrganizations(data.organizations, data.impersonation?.organization_id ?? null);
   }, [syncOrganizations]);
 
   useEffect(() => {
@@ -76,7 +95,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then(({ data }) => {
         if (!cancelled) {
           setUser(data.user);
-          syncOrganizations(data.organizations);
+          setImpersonation(data.impersonation ?? null);
+          syncOrganizations(data.organizations, data.impersonation?.organization_id ?? null);
         }
       })
       .catch(() => {
@@ -97,9 +117,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (email: string, password: string) => {
+      sessionStorage.removeItem(ADMIN_BACKUP_TOKEN_KEY);
+      sessionStorage.removeItem(ADMIN_BACKUP_ORG_KEY);
       const { data } = await apiClient.post<LoginResponse>('/auth/login', { email, password });
       localStorage.setItem(TOKEN_STORAGE_KEY, data.token);
       setUser(data.user);
+      setImpersonation(null);
       syncOrganizations(data.organizations);
       queryClient.clear();
     },
@@ -108,9 +131,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(
     async (payload: RegisterPayload) => {
+      sessionStorage.removeItem(ADMIN_BACKUP_TOKEN_KEY);
+      sessionStorage.removeItem(ADMIN_BACKUP_ORG_KEY);
       const { data } = await apiClient.post<RegisterResponse>('/auth/register', payload);
       localStorage.setItem(TOKEN_STORAGE_KEY, data.token);
       setUser(data.user);
+      setImpersonation(null);
       const orgWithStep: OrganizationMembershipSummary = {
         ...data.organization,
         onboarding_step: 'company_profile',
@@ -128,6 +154,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearSession();
     }
   }, [clearSession]);
+
+  const startImpersonation = useCallback(
+    async (impersonationToken: string, organizationId: number) => {
+      const currentToken = localStorage.getItem(TOKEN_STORAGE_KEY);
+      const currentOrg = localStorage.getItem(ORG_STORAGE_KEY);
+
+      if (currentToken && !sessionStorage.getItem(ADMIN_BACKUP_TOKEN_KEY)) {
+        sessionStorage.setItem(ADMIN_BACKUP_TOKEN_KEY, currentToken);
+        if (currentOrg) {
+          sessionStorage.setItem(ADMIN_BACKUP_ORG_KEY, currentOrg);
+        } else {
+          sessionStorage.removeItem(ADMIN_BACKUP_ORG_KEY);
+        }
+      }
+
+      localStorage.setItem(TOKEN_STORAGE_KEY, impersonationToken);
+      localStorage.setItem(ORG_STORAGE_KEY, String(organizationId));
+      queryClient.clear();
+      await refreshSession();
+    },
+    [queryClient, refreshSession]
+  );
+
+  const exitImpersonation = useCallback(async (): Promise<boolean> => {
+    try {
+      await apiClient.post('/auth/logout');
+    } catch {
+      // Token may already be expired; proceed to restore founder session
+    }
+
+    const backupToken = sessionStorage.getItem(ADMIN_BACKUP_TOKEN_KEY);
+    const backupOrg = sessionStorage.getItem(ADMIN_BACKUP_ORG_KEY);
+    sessionStorage.removeItem(ADMIN_BACKUP_TOKEN_KEY);
+    sessionStorage.removeItem(ADMIN_BACKUP_ORG_KEY);
+
+    if (backupToken) {
+      localStorage.setItem(TOKEN_STORAGE_KEY, backupToken);
+      if (backupOrg) {
+        localStorage.setItem(ORG_STORAGE_KEY, backupOrg);
+      } else {
+        localStorage.removeItem(ORG_STORAGE_KEY);
+      }
+      setImpersonation(null);
+      queryClient.clear();
+      await refreshSession();
+      return true;
+    }
+
+    clearSession();
+    return false;
+  }, [clearSession, queryClient, refreshSession]);
 
   const switchOrganization = useCallback(
     (organizationId: number) => {
@@ -151,6 +228,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       organizations,
       activeOrganization,
+      impersonation,
       isAuthenticated: user !== null,
       isBootstrapping,
       login,
@@ -158,17 +236,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       switchOrganization,
       refreshSession,
+      startImpersonation,
+      exitImpersonation,
     }),
     [
       user,
       organizations,
       activeOrganization,
+      impersonation,
       isBootstrapping,
       login,
       register,
       logout,
       switchOrganization,
       refreshSession,
+      startImpersonation,
+      exitImpersonation,
     ]
   );
 

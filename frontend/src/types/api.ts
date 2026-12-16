@@ -36,6 +36,7 @@ export interface User {
   email_verified_at?: string | null;
   terms_accepted_at?: string | null;
   last_login_at?: string | null;
+  is_super_admin?: boolean;
 }
 
 export interface OrganizationMembershipSummary {
@@ -680,5 +681,238 @@ export interface RoleMatrixEntry {
   label: string;
   description: string;
   permissions: RolePermissionItem[];
+}
+
+export interface ImpersonationState {
+  active: boolean;
+  read_only: boolean;
+  organization_id: number | null;
+  expires_at: string | null;
+}
+
+export type SupportTicketCategory =
+  | 'billing'
+  | 'workspace'
+  | 'membership'
+  | 'technical'
+  | 'custom_solution'
+  | 'other';
+
+export type SupportTicketPriority = 'low' | 'normal' | 'high' | 'urgent';
+
+export type SupportTicketStatus =
+  | 'open'
+  | 'in_progress'
+  | 'waiting_on_customer'
+  | 'resolved'
+  | 'closed';
+
+export interface SupportTicketSummary {
+  id: number;
+  ticket_number: string;
+  organization_id: number | null;
+  organization_name: string | null;
+  category: SupportTicketCategory;
+  priority: SupportTicketPriority;
+  status: SupportTicketStatus;
+  subject: string;
+  messages_count: number;
+  created_at: string;
+  updated_at: string;
+  resolved_at: string | null;
+}
+
+export interface SupportTicketMessageItem {
+  id: number;
+  author_name: string;
+  author_type: 'customer' | 'admin' | 'system';
+  is_internal_note?: boolean;
+  body: string;
+  created_at: string;
+}
+
+export interface SupportTicketDetailResponse {
+  ticket: {
+    id: number;
+    ticket_number: string;
+    organization_id?: number | null;
+    organization_name: string | null;
+    user_id?: number | null;
+    requester_name?: string;
+    requester_email?: string;
+    source?: string;
+    category: SupportTicketCategory;
+    priority: SupportTicketPriority;
+    status: SupportTicketStatus;
+    subject: string;
+    page_url: string | null;
+    created_at: string;
+    resolved_at: string | null;
+  };
+  messages: SupportTicketMessageItem[];
+}
+
+export interface AdminOverviewResponse {
+  metrics: {
+    active_organizations: number;
+    suspended_organizations: number;
+    deleted_organizations: number;
+    total_users: number;
+    verified_users: number;
+    suspended_users: number;
+    open_tickets: number;
+    in_progress_tickets: number;
+    urgent_tickets: number;
+    failed_jobs: number;
+    monthly_ai_events: number;
+    monthly_ai_cost_usd: number;
+    total_live_invoices: number;
+  };
+  plan_breakdown: {
+    code: string;
+    name: string;
+    count: number;
+  }[];
+  available_plans: {
+    id: number;
+    code: string;
+    name: string;
+    monthly_price_cents: number;
+    is_public: boolean;
+  }[];
+  recent_admin_logs: {
+    id: number;
+    admin_name: string;
+    admin_email: string | null;
+    action: string;
+    target_type: string;
+    target_id: number | null;
+    reason: string | null;
+    metadata: Record<string, unknown> | null;
+    created_at: string;
+  }[];
+}
+
+export interface AdminUserItem {
+  id: number;
+  name: string;
+  email: string;
+  job_title: string | null;
+  is_super_admin: boolean;
+  email_verified_at: string | null;
+  last_login_at: string | null;
+  suspended_at: string | null;
+  suspended_reason: string | null;
+  created_at: string | null;
+  memberships: {
+    organization_id: number;
+    organization_name: string;
+    role: OrganizationRole;
+    is_deleted: boolean;
+    is_suspended: boolean;
+  }[];
+}
+
+export interface AdminOrgSummary {
+  id: number;
+  name: string;
+  slug: string;
+  default_currency: string;
+  reply_to_email: string | null;
+  plan_code: string;
+  plan_name: string;
+  subscription_status: string;
+  member_count: number;
+  active_invoices_count: number;
+  suspended_at: string | null;
+  suspended_reason: string | null;
+  deleted_at: string | null;
+  created_at: string | null;
+}
+
+export interface AdminOrgDetailResponse {
+  organization: {
+    id: number;
+    name: string;
+    slug: string;
+    timezone: string;
+    default_currency: string;
+    reply_to_email: string | null;
+    suspended_at: string | null;
+    suspended_reason: string | null;
+    deleted_at: string | null;
+    created_at: string | null;
+  };
+  subscription: {
+    plan_code: string | null;
+    plan_name: string | null;
+    status: string;
+    provider: string;
+    external_subscription_id: string | null;
+    current_period_end: string | null;
+    cancel_at_period_end: boolean;
+  } | null;
+  effective_entitlements: Record<string, number | boolean | string>;
+  overrides: {
+    id: number;
+    feature_key: string;
+    value: number | boolean | string;
+    reason: string | null;
+    expires_at: string | null;
+    is_active: boolean;
+  }[];
+  members: {
+    user_id: number;
+    name: string | null;
+    email: string | null;
+    role: OrganizationRole;
+    email_verified: boolean;
+    suspended: boolean;
+    joined_at: string | null;
+  }[];
+  pending_invitations: {
+    id: number;
+    email: string;
+    role: OrganizationRole;
+    expires_at: string;
+  }[];
+  stats: {
+    customers: number;
+    active_invoices: number;
+    total_invoices: number;
+  };
+  recent_audit: {
+    id: number;
+    action: string;
+    entity_type: string;
+    entity_id: number | null;
+    created_at: string;
+  }[];
+  tickets: {
+    id: number;
+    ticket_number: string;
+    subject: string;
+    status: SupportTicketStatus;
+    priority: SupportTicketPriority;
+    updated_at: string;
+  }[];
+}
+
+export interface AdminTicketSummary {
+  id: number;
+  ticket_number: string;
+  organization_id: number | null;
+  organization_name: string | null;
+  user_id: number | null;
+  requester_name: string;
+  requester_email: string;
+  source: string;
+  category: SupportTicketCategory;
+  priority: SupportTicketPriority;
+  status: SupportTicketStatus;
+  subject: string;
+  messages_count: number;
+  created_at: string;
+  updated_at: string;
 }
 

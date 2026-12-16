@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
 import { getApiErrorMessage } from '../../api/errors';
 import { useAuth } from './authContext';
+import axios from 'axios';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -22,11 +23,26 @@ export function LoginPage() {
     try {
       await login(email, password);
       navigate('/dashboard');
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Invalid email or password.'));
-    } finally {
-      setSubmitting(false);
-    }
+      } catch (err) {
+
+        if (
+          axios.isAxiosError(err) &&
+          err.response?.status === 403 &&
+          err.response?.data?.code === 'password_reset_required'
+        ) {
+          navigate(
+            `/forgot-password?forced=1&email=${encodeURIComponent(email.trim())}`,
+            {
+              replace: true,
+            }
+          );
+          return;
+        }
+
+        setError(getApiErrorMessage(err, 'Invalid email or password.'));
+      } finally {
+        setSubmitting(false);
+      }
   };
 
   return (

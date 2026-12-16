@@ -29,6 +29,8 @@ import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
 import { VerifyEmailPage } from './features/auth/VerifyEmailPage';
 import { ProfilePage } from './features/profile/ProfilePage';
+import { SupportPage } from './features/support/SupportPage';
+import { AdminPortalPage } from './features/admin/AdminPortalPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -66,6 +68,8 @@ export function App() {
                 <Route path="/audit-logs" element={<AuditLogPage />} />
                 <Route path="/settings" element={<WorkspaceSettingsPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/support" element={<SupportPage />} />
+                <Route path="/admin" element={<AdminPortalPage />} />
               </Route>
             </Route>
 

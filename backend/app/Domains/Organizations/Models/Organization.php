@@ -36,6 +36,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $payment_link
  * @property int|null $deleted_by_user_id
  * @property Carbon|null $deleted_at
+ * @property Carbon|null $suspended_at
+ * @property string|null $suspended_reason
  */
 class Organization extends Model
 {
@@ -73,6 +75,7 @@ class Organization extends Model
             'onboarding_step' => OnboardingStep::class,
             'onboarding_completed_at' => 'datetime',
             'has_sample_data' => 'boolean',
+            'suspended_at' => 'datetime',
         ];
     }
 

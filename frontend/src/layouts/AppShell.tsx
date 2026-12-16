@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { Building2, LogOut, Menu, X } from 'lucide-react';
+import { Building2, LifeBuoy, LogOut, Menu, ShieldAlert, X } from 'lucide-react';
 import { NAVIGATION_DIVISIONS } from '../config/navigation';
 import { useAuth } from '../features/auth/authContext';
 import { SampleDataBanner } from '../components/finance/SampleDataBanner';
 import { EmailVerificationBanner } from '../components/common/EmailVerificationBanner';
 import { NoWorkspaceRecovery } from '../components/common/NoWorkspaceRecovery';
+import { SupportImpersonationBanner } from '../components/common/SupportImpersonationBanner';
 
 const ROLE_LABELS: Record<string, string> = {
   owner: 'Owner',
@@ -16,7 +17,7 @@ const ROLE_LABELS: Record<string, string> = {
 
 export function AppShell() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { user, organizations, activeOrganization, switchOrganization, logout, isBootstrapping } = useAuth();
+  const { user, organizations, activeOrganization, impersonation, switchOrganization, logout, isBootstrapping } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -120,6 +121,50 @@ export function AppShell() {
             </div>
           );
         })}
+
+        <div>
+        <div className="mb-2 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+          Support
+        </div>
+        <ul className="space-y-1">
+          <li>
+            <NavLink
+              to="/support"
+              onClick={() => setMobileMenuOpen(false)}
+              className={({ isActive }) =>
+                [
+                  'flex min-h-10 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors',
+                  isActive
+                    ? 'bg-brand-50 text-brand-700'
+                    : 'text-ink-muted hover:bg-slate-100 hover:text-ink',
+                ].join(' ')
+              }
+            >
+              <LifeBuoy className="h-4 w-4 shrink-0" />
+              <span>Help &amp; Support</span>
+            </NavLink>
+          </li>
+          {user?.is_super_admin && !impersonation?.active ? (
+            <li>
+              <NavLink
+                to="/admin"
+                onClick={() => setMobileMenuOpen(false)}
+                className={({ isActive }) =>
+                  [
+                    'flex min-h-10 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-semibold transition-colors',
+                    isActive
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-800 hover:bg-slate-100',
+                  ].join(' ')
+                }
+              >
+                <ShieldAlert className="h-4 w-4 shrink-0 text-amber-500" />
+                <span>Super-Admin</span>
+              </NavLink>
+            </li>
+          ) : null}
+        </ul>
+      </div>
       </nav>
 
       {/* Account Footer */}
@@ -179,6 +224,7 @@ export function AppShell() {
 
       {/* Main Content Wrapper */}
       <div className="flex min-h-screen flex-col lg:pl-64">
+        <SupportImpersonationBanner/>
         {/* Sticky Utility Top Bar */}
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 backdrop-blur-xs sm:px-6 lg:px-8 print:hidden">
           <div className="flex min-w-0 items-center gap-3">
@@ -216,10 +262,10 @@ export function AppShell() {
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 print:max-w-none print:p-0">
           {!isBootstrapping &&
           activeOrganization === null &&
-          location.pathname !== '/profile' ? (
-            <NoWorkspaceRecovery />
-          ) : (
-            <Outlet />
+          !['/profile', '/support', '/admin'].includes(location.pathname) ? (
+          <NoWorkspaceRecovery />
+        ) : (
+          <Outlet />
           )}
         </main>
       </div>

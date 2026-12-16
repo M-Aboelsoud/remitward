@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domains\Support\Models\SupportTicket;
+use App\Domains\Support\Models\SupportTicketMessage;
 use App\Http\Controllers\Controller;
 use App\Support\Mail\TransactionalMailService;
 use Illuminate\Http\JsonResponse;
@@ -60,6 +62,34 @@ final class ContactController extends Controller
             ."Company: {$companyLabel}\n"
             ."Topic: {$validated['topic']}\n\n"
             ."Message:\n{$validated['message']}";
+
+        $categoryMap = [
+            'Product & Onboarding' => 'technical',
+            'Growth / Scale Plan Inquiry' => 'billing',
+            'CSV Migration Assistance' => 'technical',
+            'Security & Compliance' => 'workspace',
+            'Custom Solution / Enterprise Override' => 'custom_solution',
+            'Other' => 'other',
+        ];
+
+        $ticket = SupportTicket::query()->create([
+            'ticket_number' => SupportTicket::generateTicketNumber(),
+            'requester_name' => trim($validated['name']),
+            'requester_email' => strtolower(trim($validated['email'])),
+            'source' => 'public_contact',
+            'category' => $categoryMap[$validated['topic']] ?? 'other',
+            'priority' => $validated['topic'] === 'Custom Solution / Enterprise Override' ? 'high' : 'normal',
+            'status' => 'open',
+            'subject' => "[Contact] {$validated['topic']} — {$companyLabel}",
+        ]);
+
+        SupportTicketMessage::query()->create([
+            'support_ticket_id' => $ticket->id,
+            'author_name' => trim($validated['name']),
+            'author_type' => 'customer',
+            'is_internal_note' => false,
+            'body' => trim($validated['message']),
+        ]);
 
         $this->mailService->send(
             toEmail: $supportEmail,
