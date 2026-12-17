@@ -51,14 +51,8 @@ export function LoginPage() {
     <div className="flex min-h-screen flex-col justify-center bg-canvas px-4 py-10 sm:px-6">
       <SeoHead noIndex title="Sign In"/>
       <div className="mx-auto w-full max-w-md">
-        <div className="mb-6 flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-md bg-brand-600 text-sm font-bold text-white">
-            <BrandLogo showWordmark size="lg"/>
-          </div>
-          <div>
-            <h1 className="text-base font-semibold text-ink">RemitWard</h1>
-            <p className="text-xs text-ink-muted">B2B Financial Operations</p>
-          </div>
+        <div className="mb-6 flex flex-col items-center justify-center gap-2 text-center">
+          <BrandLogo showWordmark size="lg" />
         </div>
 
         <div className="rounded-xl border border-line bg-surface p-6 shadow-xs sm:p-8">
