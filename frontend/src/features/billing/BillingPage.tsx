@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -14,10 +14,13 @@ import { apiClient } from '../../api/client';
 import { getApiErrorMessage } from '../../api/errors';
 import type { EntitlementsResponse, PlanItem } from '../../types/api';
 import { useAuth, useCan } from '../auth/authContext';
+import { getPaddle } from '../../utils/paddle';
 
 interface CheckoutResponse {
-  mode: 'instant' | 'hosted';
+  mode: 'instant' | 'hosted' | 'paddle_overlay';
   checkout_url: string | null;
+  transaction_id?: string | null;
+  customer_email?: string | null;
   message: string;
 }
 
@@ -73,6 +76,15 @@ export function BillingPage() {
   const [pendingPlanCode, setPendingPlanCode] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
 
+  const ptxn = searchParams.get('_ptxn');
+
+  useEffect(() => {
+    if (!ptxn) return;
+    void getPaddle().catch((err) => {
+      setError(err instanceof Error ? err.message : 'Unable to open Paddle checkout.');
+    });
+  }, [ptxn]);
+
   const { data: plansPayload } = useQuery({
     queryKey: ['billing-plans'],
     queryFn: async () => {
@@ -104,17 +116,48 @@ export function BillingPage() {
       return res.data;
     },
     onSuccess: (result) => {
-      setError(null);
-      setPendingPlanCode(null);
+    setError(null);
+    setPendingPlanCode(null);
 
-      if (result.mode === 'hosted' && result.checkout_url) {
-        window.location.assign(result.checkout_url);
-        return;
-      }
+    if (result.mode === 'paddle_overlay' && result.transaction_id) {
+      void getPaddle()
+        .then((paddle) => {
+          paddle.Checkout.open({
+            transactionId: result.transaction_id!,
+            customer: result.customer_email
+              ? { email: result.customer_email }
+              : undefined,
+            settings: {
+              displayMode: 'overlay',
+              theme: 'light',
+              successUrl: `${window.location.origin}/billing?checkout=success`,
+            },
+          });
+        })
+        .catch((err) => {
+          if (result.checkout_url) {
+            window.location.assign(result.checkout_url);
+            return;
+          }
 
-      setNotice(result.message);
-      invalidateBilling();
-    },
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Unable to open Paddle checkout.'
+          );
+        });
+
+      return;
+    }
+
+    if (result.mode === 'hosted' && result.checkout_url) {
+      window.location.assign(result.checkout_url);
+      return;
+    }
+
+    setNotice(result.message);
+    invalidateBilling();
+  },
     onError: (err) => {
       setPendingPlanCode(null);
       setError(getApiErrorMessage(err));
