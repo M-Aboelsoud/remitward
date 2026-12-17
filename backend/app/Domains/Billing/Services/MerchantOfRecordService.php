@@ -27,9 +27,15 @@ final class MerchantOfRecordService
     }
 
     /**
-     * Initiate a plan upgrade/change or return a hosted Merchant of Record checkout URL.
+     * Initiate a plan upgrade/change or return a hosted/overlay Merchant of Record checkout session.
      *
-     * @return array{mode: 'instant'|'hosted', checkout_url: string|null, message: string}
+     * @return array{
+     *     mode: 'instant'|'hosted'|'paddle_overlay',
+     *     checkout_url: string|null,
+     *     transaction_id: string|null,
+     *     customer_email: string|null,
+     *     message: string
+     * }
      */
     public function initiateCheckout(
         Organization $organization,
@@ -67,17 +73,21 @@ final class MerchantOfRecordService
             return [
                 'mode' => 'instant',
                 'checkout_url' => null,
+                'transaction_id' => null,
+                'customer_email' => null,
                 'message' => "Workspace plan switched to {$targetPlan->name}.",
             ];
         }
 
         if ($driver === 'paddle') {
-            $url = $this->createPaddleCheckout($organization, $targetPlan, $actor);
+            $paddle = $this->createPaddleCheckout($organization, $targetPlan, $existing?->external_customer_id);
 
             return [
-                'mode' => 'hosted',
-                'checkout_url' => $url,
-                'message' => 'Redirecting to secure Paddle checkout.',
+                'mode' => 'paddle_overlay',
+                'checkout_url' => $paddle['checkout_url'],
+                'transaction_id' => $paddle['transaction_id'],
+                'customer_email' => $actor->email,
+                'message' => 'Opening secure Paddle checkout.',
             ];
         }
 
@@ -87,6 +97,8 @@ final class MerchantOfRecordService
             return [
                 'mode' => 'hosted',
                 'checkout_url' => $url,
+                'transaction_id' => null,
+                'customer_email' => null,
                 'message' => 'Redirecting to secure Lemon Squeezy checkout.',
             ];
         }
@@ -251,8 +263,14 @@ final class MerchantOfRecordService
         return $subscription;
     }
 
-    private function createPaddleCheckout(Organization $organization, Plan $targetPlan, User $actor): string
-    {
+    /**
+     * @return array{transaction_id: string, checkout_url: string|null}
+     */
+    private function createPaddleCheckout(
+        Organization $organization,
+        Plan $targetPlan,
+        ?string $existingCustomerId,
+    ): array {
         $apiKey = (string) config('remitward.billing.paddle.api_key', '');
         $priceId = (string) config("remitward.billing.paddle.price_ids.{$targetPlan->code}", '');
 
@@ -263,31 +281,36 @@ final class MerchantOfRecordService
         $baseUrl = config('remitward.billing.paddle.environment') === 'production'
             ? 'https://api.paddle.com'
             : 'https://sandbox-api.paddle.com';
-        $frontendUrl = rtrim((string) config('remitward.frontend_url', 'http://localhost:5173'), '/');
+
+        $payload = [
+            'items' => [
+                ['price_id' => $priceId, 'quantity' => 1],
+            ],
+            'custom_data' => [
+                'organization_id' => (string) $organization->id,
+                'plan_code' => $targetPlan->code,
+            ],
+        ];
+
+        if ($existingCustomerId !== null && $existingCustomerId !== '') {
+            $payload['customer_id'] = $existingCustomerId;
+        }
 
         $response = Http::timeout(12)
             ->withToken($apiKey)
-            ->post("{$baseUrl}/transactions", [
-                'items' => [
-                    ['price_id' => $priceId, 'quantity' => 1],
-                ],
-                'customer_email' => $actor->email,
-                'custom_data' => [
-                    'organization_id' => (string) $organization->id,
-                    'plan_code' => $targetPlan->code,
-                ],
-                'checkout' => [
-                    'url' => "{$frontendUrl}/billing?checkout=success",
-                ],
-            ]);
+            ->post("{$baseUrl}/transactions", $payload);
 
+        $transactionId = $response->json('data.id');
         $checkoutUrl = $response->json('data.checkout.url');
 
-        if (! $response->successful() || ! is_string($checkoutUrl) || $checkoutUrl === '') {
-            throw new DomainException('Unable to create Paddle checkout session. Please try again.');
+        if (! $response->successful() || ! is_string($transactionId) || $transactionId === '') {
+            throw new DomainException('Unable to create Paddle checkout session. Please verify your Paddle configuration.');
         }
 
-        return $checkoutUrl;
+        return [
+            'transaction_id' => $transactionId,
+            'checkout_url' => is_string($checkoutUrl) && $checkoutUrl !== '' ? $checkoutUrl : null,
+        ];
     }
 
     private function createLemonSqueezyCheckout(Organization $organization, Plan $targetPlan, User $actor): string

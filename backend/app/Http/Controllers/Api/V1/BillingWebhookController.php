@@ -99,6 +99,18 @@ final class BillingWebhookController extends Controller
     private function processPaddle(Request $request): JsonResponse
     {
         $eventType = (string) $request->input('event_type', '');
+        $handledEvents = [
+            'subscription.activated',
+            'subscription.updated',
+            'subscription.past_due',
+            'subscription.paused',
+            'subscription.canceled',
+        ];
+
+        if (! in_array($eventType, $handledEvents, true)) {
+            return response()->json(['received' => true]);
+        }
+
         $orgId = (int) $request->input('data.custom_data.organization_id', 0);
         $planCode = strtolower(trim((string) $request->input('data.custom_data.plan_code', '')));
 
@@ -108,15 +120,17 @@ final class BillingWebhookController extends Controller
         }
 
         $statusAttr = strtolower((string) $request->input('data.status', 'active'));
-        $nextBilled = $request->input('data.next_billed_at');
+        $nextBilled = $request->input('data.next_billed_at')
+            ?? $request->input('data.current_billing_period.ends_at');
         $periodEnd = is_string($nextBilled) && $nextBilled !== '' ? Carbon::parse($nextBilled) : null;
 
         $externalSubId = (string) $request->input('data.id', '');
         $externalCustId = (string) $request->input('data.customer_id', '');
 
-        $isCanceled = $eventType === 'subscription.canceled' || $statusAttr === 'canceled';
+        $isCanceledOrPaused = in_array($eventType, ['subscription.canceled', 'subscription.paused'], true)
+            || in_array($statusAttr, ['canceled', 'paused'], true);
 
-        $plan = $isCanceled
+        $plan = $isCanceledOrPaused
             ? Plan::query()->where('code', 'starter')->first()
             : Plan::query()->where('code', $planCode)->first();
 
@@ -124,7 +138,7 @@ final class BillingWebhookController extends Controller
             return response()->json(['received' => true]);
         }
 
-        $mappedStatus = $statusAttr === 'past_due'
+        $mappedStatus = ($eventType === 'subscription.past_due' || $statusAttr === 'past_due')
             ? SubscriptionStatus::PastDue
             : SubscriptionStatus::Active;
 
@@ -134,7 +148,7 @@ final class BillingWebhookController extends Controller
             provider: 'paddle',
             externalSubscriptionId: $externalSubId !== '' ? $externalSubId : null,
             externalCustomerId: $externalCustId !== '' ? $externalCustId : null,
-            currentPeriodEnd: $isCanceled ? null : $periodEnd,
+            currentPeriodEnd: $isCanceledOrPaused ? null : $periodEnd,
             request: $request,
             overrideStatus: $mappedStatus,
         );

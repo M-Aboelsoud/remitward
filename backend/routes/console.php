@@ -1,8 +1,14 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+declare(strict_types=1);
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('remitward:run-collections')
+    ->hourly()
+    ->withoutOverlapping(30)
+    ->runInBackground();
+
+Schedule::command('sanctum:prune-expired --hours=24')
+    ->dailyAt('02:30')
+    ->withoutOverlapping();
