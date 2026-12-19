@@ -8,7 +8,7 @@ return [
         // Supported: 'template' (deterministic local/CI fallback) | 'gemini' (live Gemini REST API)
         'driver' => env('REMITWARD_AI_DRIVER', 'template'),
         'gemini_api_key' => env('GEMINI_API_KEY'),
-        'gemini_model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+        'gemini_model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
         'timeout_seconds' => (int) env('REMITWARD_AI_TIMEOUT', 20),
     ],
 
