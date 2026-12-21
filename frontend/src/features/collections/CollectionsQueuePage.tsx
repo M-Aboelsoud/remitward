@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   CheckCircle2,
@@ -10,8 +10,10 @@ import {
   Play,
   RefreshCw,
   Send,
+  ShieldCheck,
   SkipForward,
   Sparkles,
+  Upload,
   Wand2,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
@@ -58,6 +60,8 @@ export function CollectionsQueuePage() {
   const canApprove = useCan('collections.approve');
   const canSend = useCan('collections.send');
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const showWelcome = searchParams.get('welcome') === '1';
 
   const [statusFilter, setStatusFilter] = useState<'' | CollectionTaskStatus>('');
   const [page, setPage] = useState(1);
@@ -113,7 +117,7 @@ export function CollectionsQueuePage() {
     onSuccess: (summary) => {
       setError(null);
       setNotice(
-        `Scheduler finished: ${summary.tasks_created} queued, ${summary.suppressed_tasks} suppressed, ${summary.broken_promises} broken promise(s), ${summary.invoices_blocked} protected by guardrails.`
+        `Invoice scan complete: ${summary.tasks_created} queued for drafting, ${summary.suppressed_tasks} suppressed, ${summary.broken_promises} broken promise(s), ${summary.invoices_blocked} protected by guardrails. Zero emails were sent.`
       );
       invalidateAll();
     },
@@ -232,6 +236,31 @@ export function CollectionsQueuePage() {
 
   return (
     <div className="space-y-6">
+      {showWelcome ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-950">
+          <div className="flex items-start gap-2.5">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            <div>
+              <p className="font-semibold">Workspace setup complete!</p>
+              <p className="mt-0.5 text-emerald-900">
+                Click <strong>Scan Overdue Invoices</strong> to queue follow-ups safely. Nothing is ever sent until you review and click <strong>Approve &amp; Send</strong>.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const next = new URLSearchParams(searchParams);
+              next.delete('welcome');
+              setSearchParams(next, { replace: true });
+            }}
+            className="font-semibold text-emerald-800 hover:underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      ) : null}
+
       {/* Header */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
@@ -239,7 +268,7 @@ export function CollectionsQueuePage() {
             AI Approval Inbox
           </h1>
           <p className="mt-0.5 text-sm text-ink-muted">
-            Generate tone-calibrated follow-ups, review or refine copy inline, and dispatch with deterministic guardrails.
+            Draft-only queue—every reminder waits here for your review, inline edits, and 1-click sign-off before sending.
           </p>
         </div>
 
@@ -256,10 +285,11 @@ export function CollectionsQueuePage() {
                 type="button"
                 disabled={runSchedulerMutation.isPending}
                 onClick={() => runSchedulerMutation.mutate()}
+                title="Scans open and overdue invoices against your cadence rules to queue drafts (sends zero emails)."
                 className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink hover:bg-slate-50 disabled:opacity-60"
               >
                 <Play className="h-3.5 w-3.5" />
-                {runSchedulerMutation.isPending ? 'Scanning…' : 'Run Scheduler'}
+                {runSchedulerMutation.isPending ? 'Scanning invoices…' : 'Scan Overdue Invoices'}
               </button>
               <button
                 type="button"
@@ -277,14 +307,45 @@ export function CollectionsQueuePage() {
         </div>
       </div>
 
-      {/* AI Credits & Driver Telemetry Strip */}
+      {/* 3-Step Guided Workflow Strip */}
+      <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-line bg-surface p-3.5 shadow-xs sm:grid-cols-3">
+        <div className="flex items-start gap-2.5 rounded-lg bg-canvas px-3 py-2.5">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[11px] font-bold text-white">
+            1
+          </span>
+          <div className="text-xs">
+            <div className="font-semibold text-ink">Scan Invoices</div>
+            <div className="text-ink-muted">Queues due items safely (0 emails sent).</div>
+          </div>
+        </div>
+        <div className="flex items-start gap-2.5 rounded-lg bg-canvas px-3 py-2.5">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[11px] font-bold text-white">
+            2
+          </span>
+          <div className="text-xs">
+            <div className="font-semibold text-ink">Generate AI Drafts</div>
+            <div className="text-ink-muted">Writes tone-calibrated copy from ledger facts.</div>
+          </div>
+        </div>
+        <div className="flex items-start gap-2.5 rounded-lg bg-canvas px-3 py-2.5">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[11px] font-bold text-white">
+            3
+          </span>
+          <div className="text-xs">
+            <div className="font-semibold text-ink">Review &amp; Approve</div>
+            <div className="text-ink-muted">Edit inline, skip, or approve &amp; send.</div>
+          </div>
+        </div>
+      </div>
+
+      {/* AI Credits & Guardrail Status Strip */}
       {aiUsage ? (
         <div className="grid grid-cols-1 gap-3 rounded-xl border border-line bg-surface p-4 shadow-xs sm:grid-cols-12 sm:items-center">
           <div className="sm:col-span-6">
             <div className="flex items-center justify-between text-xs">
               <span className="flex items-center gap-1.5 font-semibold text-ink">
                 <Sparkles className="h-3.5 w-3.5 text-brand-600" />
-                Monthly AI Credits
+                Monthly AI Draft Credits
               </span>
               <span className="font-financial font-semibold text-ink">
                 {aiUsage.used} / {aiUsage.limit}{' '}
@@ -302,17 +363,12 @@ export function CollectionsQueuePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:col-span-6 sm:justify-end">
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-line bg-canvas px-2.5 py-1 text-xs font-medium text-ink">
-              AI Engine:{' '}
-              <strong className="capitalize">
-                {aiUsage.ai_driver === 'gemini' ? 'Gemini Live' : 'Local Template Mode'}
-              </strong>
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-900">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+              Human Approval Required
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-md border border-line bg-canvas px-2.5 py-1 text-xs font-medium text-ink">
-              Mail Transport:{' '}
-              <strong className="capitalize">
-                {aiUsage.mail_driver === 'resend' ? 'Resend Live' : 'Simulated Log'}
-              </strong>
+              Auto-Halt on Payment / Dispute
             </span>
           </div>
         </div>
@@ -443,15 +499,15 @@ export function CollectionsQueuePage() {
                     {/* AI Draft Preview or Inline Editor */}
                     {hasDraft || isEditing ? (
                       <div className="rounded-lg border border-line bg-canvas p-3.5 sm:p-4">
-                           {/* Payment Details Updated Notice */}
-                          {task.payment_details_outdated ? (
-                            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
-                              <span>
-                                Workspace bank/IBAN details were updated after this draft was generated. Click{' '}
-                                <strong>Regenerate AI Draft</strong> to include them.
-                              </span>
-                            </div>
-                          ) : null}
+                        {/* Payment Details Updated Notice */}
+                        {task.payment_details_outdated ? (
+                          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                            <span>
+                              Workspace bank/IBAN details were updated after this draft was generated. Click{' '}
+                              <strong>Regenerate</strong> to include them.
+                            </span>
+                          </div>
+                        ) : null}
                         {task.ai_rationale ? (
                           <div className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-brand-100 bg-brand-50/70 px-3 py-2 text-xs text-brand-900">
                             <Sparkles className="h-3.5 w-3.5 shrink-0 text-brand-600" />
@@ -694,8 +750,36 @@ export function CollectionsQueuePage() {
             ) : null}
           </>
         ) : (
-          <div className="p-8 text-center text-sm text-ink-muted">
-            No collection tasks in this view yet. Click <strong>Run Scheduler</strong> to scan open and overdue invoices, then generate AI drafts for review.
+          <div className="flex flex-col items-center px-6 py-10 text-center">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <h2 className="mt-3 text-base font-semibold text-ink">
+              Your Approval Inbox is clear
+            </h2>
+            <p className="mt-1 max-w-md text-xs leading-relaxed text-ink-muted">
+              Scan your open and overdue invoices to queue upcoming reminders for AI drafting—or import an Excel/CSV invoice sheet first if your ledger is empty.
+            </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+              {canApprove ? (
+                <button
+                  type="button"
+                  disabled={runSchedulerMutation.isPending}
+                  onClick={() => runSchedulerMutation.mutate()}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  {runSchedulerMutation.isPending ? 'Scanning invoices…' : 'Scan Overdue Invoices'}
+                </button>
+              ) : null}
+              <Link
+                to="/imports"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-line bg-surface px-4 py-2 text-xs font-semibold text-ink hover:bg-slate-50"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                Import Excel / CSV
+              </Link>
+            </div>
           </div>
         )}
       </div>

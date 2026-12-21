@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, KeyRound } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle2, KeyRound } from 'lucide-react';
 import { apiClient } from '../../api/client';
 import { getApiErrorMessage } from '../../api/errors';
+import { BrandLogo } from '../../components/brand/BrandLogo';
 import { SeoHead } from '../../components/seo/SeoHead';
 
 export function ResetPasswordPage() {
@@ -38,7 +39,16 @@ export function ResetPasswordPage() {
 
   if (!token || !email) {
     return (
-      <div className="mx-auto max-w-md px-4 py-16">
+      <div className="mx-auto max-w-md px-4 py-12 sm:py-16">
+        <div className="mb-4 flex justify-start">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted transition-colors hover:text-ink"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to Home
+          </Link>
+        </div>
         <div className="rounded-2xl border border-line bg-surface p-6 text-center shadow-xs">
           <AlertCircle className="mx-auto h-8 w-8 text-red-600" />
           <h1 className="mt-3 text-lg font-bold text-ink">Incomplete Reset Link</h1>
@@ -57,8 +67,24 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-14 sm:py-20">
-      <SeoHead noIndex title="Reset Password"/>
+    <div className="mx-auto max-w-md px-4 py-12 sm:py-16">
+      <SeoHead noIndex title="Reset Password" />
+      <div className="mb-4 flex justify-start">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted transition-colors hover:text-ink"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Home
+        </Link>
+      </div>
+
+      <div className="mb-6 flex justify-center">
+        <Link to="/" aria-label="RemitWard Home" className="inline-flex items-center">
+          <BrandLogo showWordmark size="lg" />
+        </Link>
+      </div>
+
       <div className="rounded-2xl border border-line bg-surface p-6 shadow-xs sm:p-8">
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
           <KeyRound className="h-5 w-5" />
@@ -130,6 +156,16 @@ export function ResetPasswordPage() {
             >
               {submitting ? 'Updating password…' : 'Update Password'}
             </button>
+
+            <div className="pt-1 text-center">
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-ink-muted hover:text-ink"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back to Sign In
+              </Link>
+            </div>
           </form>
         )}
       </div>
