@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent, type DragEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   AlertTriangle,
@@ -9,7 +9,9 @@ import {
   CheckCircle2,
   Download,
   FileSpreadsheet,
+  Info,
   RotateCcw,
+  Sparkles,
   Upload,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
@@ -30,9 +32,9 @@ type WizardStage = 'upload' | 'map' | 'preview' | 'done';
 const FIELD_DEFINITIONS: { key: CsvMappingField; label: string; required: boolean; hint: string }[] = [
   { key: 'invoice_number', label: 'Invoice Number', required: true, hint: 'Unique invoice ID (e.g., INV-2026-001)' },
   { key: 'customer_name', label: 'Customer Company', required: true, hint: 'Auto-matches or creates B2B account' },
-  { key: 'due_date', label: 'Due Date', required: true, hint: 'YYYY-MM-DD or standard spreadsheet date' },
-  { key: 'total_amount', label: 'Total Amount', required: true, hint: 'Positive decimal (currency symbols auto-stripped)' },
-  { key: 'customer_email', label: 'Billing Email', required: false, hint: 'Used for new customer accounts' },
+  { key: 'due_date', label: 'Due Date', required: true, hint: 'Excel date cell, YYYY-MM-DD, or DD/MM/YYYY' },
+  { key: 'total_amount', label: 'Total Amount', required: true, hint: 'Positive amount (currency symbols auto-stripped)' },
+  { key: 'customer_email', label: 'Billing Email', required: false, hint: 'Recommended so reminders can be sent later' },
   { key: 'issue_date', label: 'Issue Date', required: false, hint: 'Defaults to 30 days prior to due date if unmapped' },
   { key: 'currency', label: 'Currency (ISO-3)', required: false, hint: 'Defaults to workspace base currency' },
   { key: 'external_reference', label: 'PO / Reference', required: false, hint: 'Optional purchase order reference' },
@@ -58,6 +60,8 @@ const SAMPLE_TEMPLATE_CSV = [
 export function CsvImportPage() {
   const { activeOrganization } = useAuth();
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const cameFromOnboarding = searchParams.get('from') === 'onboarding';
 
   const [stage, setStage] = useState<WizardStage>('upload');
   const [dragging, setDragging] = useState(false);
@@ -103,7 +107,7 @@ export function CsvImportPage() {
       setStage('map');
       queryClient.invalidateQueries({ queryKey: ['import-batches'] });
     },
-    onError: (err) => setError(getApiErrorMessage(err, 'Unable to read CSV file.')),
+    onError: (err) => setError(getApiErrorMessage(err, 'Unable to read spreadsheet file.')),
   });
 
   const previewMutation = useMutation({
@@ -203,16 +207,33 @@ export function CsvImportPage() {
     Boolean(mapping.due_date) &&
     Boolean(mapping.total_amount);
 
+  const emailUnmapped = mapping !== null && !mapping.customer_email;
+
   return (
     <div className="space-y-6">
+      {cameFromOnboarding ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brand-200 bg-brand-50/70 px-4 py-2.5 text-xs text-brand-950">
+          <span className="font-medium">
+            Setup Step 2 of 4 · Upload your Excel or CSV invoice sheet below, then return to finish setup.
+          </span>
+          <Link
+            to="/onboarding?step=data_ingest"
+            className="inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to Setup Wizard
+          </Link>
+        </div>
+      ) : null}
+
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">
-            Smart CSV Invoice Importer
+            Smart Excel &amp; CSV Invoice Importer
           </h1>
           <p className="mt-0.5 text-sm text-ink-muted">
-            Upload any accounting export, map columns, inspect validation warnings, and roll back atomically if needed.
+            Upload any Excel (.xlsx) or CSV export—custom headers are auto-matched, dry-run validated, and reversible anytime before payments post.
           </p>
         </div>
         <button
@@ -221,14 +242,14 @@ export function CsvImportPage() {
           className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink hover:bg-slate-50"
         >
           <Download className="h-3.5 w-3.5" />
-          Download CSV Template
+          Download Sample Template
         </button>
       </div>
 
       {/* Stage Stepper */}
       <ol className="grid grid-cols-3 gap-2 sm:gap-3">
         {[
-          { key: 'upload', label: '1. Upload CSV' },
+          { key: 'upload', label: '1. Upload File' },
           { key: 'map', label: '2. Map Columns' },
           { key: 'preview', label: '3. Preview & Commit' },
         ].map((step, idx) => {
@@ -281,7 +302,7 @@ export function CsvImportPage() {
             >
               <input
                 type="file"
-                accept=".csv,text/csv"
+                accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                 disabled={uploadMutation.isPending}
                 onChange={handleFileInput}
                 className="sr-only"
@@ -290,10 +311,10 @@ export function CsvImportPage() {
                 <Upload className="h-6 w-6" />
               </div>
               <p className="mt-3 text-sm font-semibold text-ink">
-                {uploadMutation.isPending ? 'Inspecting CSV headers…' : 'Drop your invoice CSV here, or click to browse'}
+                {uploadMutation.isPending ? 'Inspecting spreadsheet columns…' : 'Drop your Excel (.xlsx) or CSV file here, or click to browse'}
               </p>
               <p className="mt-1 text-xs text-ink-muted">
-                UTF-8 &amp; Excel BOM exports supported · Up to 2,000 rows / 5 MB per batch
+                Any column layout supported · Automatic header matching · Up to 2,000 rows per batch
               </p>
             </label>
           </div>
@@ -319,6 +340,15 @@ export function CsvImportPage() {
                 Choose another file
               </button>
             </div>
+
+            {emailUnmapped ? (
+              <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                <span>
+                  <strong>Billing Email is currently unmapped:</strong> Your invoices will still import cleanly into the ledger, and you can add client billing emails on customer profiles later before sending reminders.
+                </span>
+              </div>
+            ) : null}
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               {FIELD_DEFINITIONS.map((field) => (
@@ -454,7 +484,7 @@ export function CsvImportPage() {
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>
                   This file contains <strong>{previewData.summary.valid_rows}</strong> valid invoices, which exceeds your remaining active invoice quota (
-                  <strong>{previewData.summary.active_quota_remaining}</strong>). Reduce the CSV or upgrade your plan before committing.
+                  <strong>{previewData.summary.active_quota_remaining}</strong>). Reduce the file or upgrade your plan before committing.
                 </span>
               </div>
             ) : null}
@@ -469,7 +499,7 @@ export function CsvImportPage() {
                   <table className="min-w-full divide-y divide-line text-left text-xs">
                     <thead className="sticky top-0 bg-canvas font-semibold text-ink-muted">
                       <tr>
-                        <th className="px-3 py-2">CSV Row</th>
+                        <th className="px-3 py-2">Row</th>
                         <th className="px-3 py-2">Type</th>
                         <th className="px-3 py-2">Field</th>
                         <th className="px-3 py-2">Details</th>
@@ -529,7 +559,9 @@ export function CsvImportPage() {
                             <div className="font-medium text-ink">{row.customer_name}</div>
                             {row.customer_email ? (
                               <div className="text-[11px] text-ink-muted">{row.customer_email}</div>
-                            ) : null}
+                            ) : (
+                              <div className="text-[11px] text-amber-700">No billing email</div>
+                            )}
                           </td>
                           <td className="whitespace-nowrap px-3 py-2 font-financial text-ink-muted">{row.issue_date}</td>
                           <td className="whitespace-nowrap px-3 py-2 font-financial text-ink-muted">{row.due_date}</td>
@@ -581,12 +613,29 @@ export function CsvImportPage() {
               Imported {committedBatch.imported_rows ?? 0} invoice(s) successfully
             </h2>
             <p className="mt-1 max-w-md text-sm text-ink-muted">
-              Batch <strong>#{committedBatch.id}</strong> ({committedBatch.filename}) is now live in your ledger and aging dashboard. You can revert it anytime below before payments are posted.
+              Batch <strong>#{committedBatch.id}</strong> ({committedBatch.filename}) is now in your ledger. No emails have been sent—next, review your cadence or scan overdue invoices in the AI Approval Inbox.
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-3">
+              {cameFromOnboarding ? (
+                <Link
+                  to="/onboarding?step=collection_policy"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
+                >
+                  Continue Setup (Step 3 of 4)
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              ) : (
+                <Link
+                  to="/queue"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  Open AI Approval Inbox
+                </Link>
+              )}
               <Link
                 to="/invoices"
-                className="inline-flex min-h-10 items-center rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
+                className="inline-flex min-h-10 items-center rounded-md border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-slate-50"
               >
                 View Invoices &amp; Ledger
               </Link>
@@ -755,7 +804,7 @@ export function CsvImportPage() {
           </>
         ) : (
           <div className="p-6 text-center text-sm text-ink-muted">
-            No CSV imports yet. Upload a file above to run your first dry-run preview.
+            No spreadsheet imports yet. Drop an Excel (.xlsx) or CSV file above to run your first dry-run preview.
           </div>
         )}
       </section>

@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ArrowRight, CheckCircle2, FlaskConical, ShieldCheck, Sparkles, Trash2, Upload } from 'lucide-react';
 import { apiClient } from '../../api/client';
 import { getApiErrorMessage } from '../../api/errors';
@@ -15,6 +15,13 @@ const BUSINESS_TYPES = [
   'Accounting / Advisory',
   'B2B Services',
   'Commercial / Distribution',
+];
+
+const VALID_STEPS: OnboardingStepKey[] = [
+  'company_profile',
+  'data_ingest',
+  'collection_policy',
+  'first_approval',
 ];
 
 interface ProfileFormProps {
@@ -121,6 +128,7 @@ function CompanyProfileForm({ organization, submitting, onSubmit }: ProfileFormP
             onChange={(e) => setSenderName(e.target.value)}
             className="mt-1.5 block w-full rounded-md border border-line px-3 py-2.5 text-sm text-ink focus:border-brand-600 focus:outline-none"
           />
+          <p className="mt-1 text-[11px] text-ink-muted">Shown as the sender name when you approve a reminder.</p>
         </div>
         <div>
           <label className="block text-xs font-semibold uppercase tracking-wide text-ink-muted">Reply-To Billing Email</label>
@@ -131,6 +139,7 @@ function CompanyProfileForm({ organization, submitting, onSubmit }: ProfileFormP
             onChange={(e) => setReplyToEmail(e.target.value)}
             className="mt-1.5 block w-full rounded-md border border-line px-3 py-2.5 text-sm text-ink focus:border-brand-600 focus:outline-none"
           />
+          <p className="mt-1 text-[11px] text-ink-muted">Client replies route directly to this inbox.</p>
         </div>
       </div>
 
@@ -150,35 +159,40 @@ function CompanyProfileForm({ organization, submitting, onSubmit }: ProfileFormP
 
 export function OnboardingPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { activeOrganization, refreshSession } = useAuth();
   const queryClient = useQueryClient();
-  const [selectedStep, setSelectedStep] = useState<OnboardingStepKey | null>(null);
+
+  const initialParamStep = searchParams.get('step') as OnboardingStepKey | null;
+  const [selectedStep, setSelectedStep] = useState<OnboardingStepKey | null>(
+    initialParamStep && VALID_STEPS.includes(initialParamStep) ? initialParamStep : null
+  );
   const [error, setError] = useState<string | null>(null);
+  const finishDestinationRef = useRef<string>('/queue?welcome=1');
 
   const { data, isLoading } = useQuery({
-  queryKey: ['onboarding-state', activeOrganization?.id],
-  queryFn: async () => {
-    const res = await apiClient.get<OnboardingStateResponse>('/onboarding/state');
-    return res.data;
-  },
-  enabled: Boolean(activeOrganization),
-});
+    queryKey: ['onboarding-state', activeOrganization?.id],
+    queryFn: async () => {
+      const res = await apiClient.get<OnboardingStateResponse>('/onboarding/state');
+      return res.data;
+    },
+    enabled: Boolean(activeOrganization),
+  });
 
   const activeStep: OnboardingStepKey =
-  selectedStep ??
-  (data?.onboarding.current_step === 'completed'
-    ? 'company_profile'
-    : data?.onboarding.current_step ?? 'company_profile');
+    selectedStep ??
+    (data?.onboarding.current_step === 'completed'
+      ? 'company_profile'
+      : data?.onboarding.current_step ?? 'company_profile');
 
   const { data: liveRules } = useQuery({
-  queryKey: ['collection-rules', activeOrganization?.id],
-  queryFn: async () => {
-    const res = await apiClient.get<{ data: CollectionRuleItem[] }>('/collections/rules');
-    return res.data.data;
-  },
-  enabled: Boolean(activeOrganization) && activeStep === 'collection_policy',
-});
-
+    queryKey: ['collection-rules', activeOrganization?.id],
+    queryFn: async () => {
+      const res = await apiClient.get<{ data: CollectionRuleItem[] }>('/collections/rules');
+      return res.data.data;
+    },
+    enabled: Boolean(activeOrganization) && activeStep === 'collection_policy',
+  });
 
   const stepMutation = useMutation({
     mutationFn: async (payload: Record<string, string>) => {
@@ -191,7 +205,7 @@ export function OnboardingPage() {
       await refreshSession();
 
       if (updated.onboarding.current_step === 'completed') {
-        navigate('/dashboard');
+        navigate(finishDestinationRef.current);
       } else {
         setSelectedStep(updated.onboarding.current_step);
       }
@@ -236,6 +250,11 @@ export function OnboardingPage() {
     onError: (err) => setError(getApiErrorMessage(err)),
   });
 
+  const handleFinishOnboarding = (destination: string) => {
+    finishDestinationRef.current = destination;
+    stepMutation.mutate({ step: 'completed', action: 'complete' });
+  };
+
   if (isLoading || !data) {
     return (
       <div className="rounded-xl border border-line bg-surface p-8 text-sm text-ink-muted">
@@ -244,21 +263,19 @@ export function OnboardingPage() {
     );
   }
 
-    
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">
             <Sparkles className="h-3.5 w-3.5" />
-            Self-Guided Onboarding
+            Guided Workspace Setup
           </span>
           <h1 className="mt-2 text-xl font-semibold tracking-tight text-ink sm:text-2xl">
-            Configure your financial operations workspace
+            Configure your accounts receivable workspace
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Complete Step 1 to lock your currency and timezone defaults. Optional steps can be skipped anytime.
+            Follow the 4-step trail below. Nothing is ever sent to a customer without your explicit approval.
           </p>
         </div>
       </div>
@@ -330,7 +347,7 @@ export function OnboardingPage() {
             <div>
               <h2 className="text-base font-semibold text-ink">2. Bring Your Invoices or Explore Sample Data</h2>
               <p className="mt-1 text-sm text-ink-muted">
-                Start immediately with your own spreadsheet or load 6 demo B2B clients and 12 realistic invoices to explore aging buckets and ledger workflows safely.
+                Upload your own Excel (.xlsx) or CSV invoice sheet, or load 6 demo B2B clients and 12 realistic invoices to test the AI workflow safely.
               </p>
             </div>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -338,18 +355,18 @@ export function OnboardingPage() {
                 <div>
                   <div className="flex items-center gap-2 text-sm font-semibold text-ink">
                     <Upload className="h-4 w-4 text-brand-600" />
-                    <span>CSV Invoice Import</span>
+                    <span>Excel &amp; CSV Invoice Importer</span>
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
-                    Upload any accounting export, map columns visually, preview validation warnings before committing, and roll back any batch atomically.
+                    Upload any `.xlsx` or `.csv` export—custom headers are auto-matched, dry-run validated before saving, and reversible in one click.
                   </p>
                 </div>
                 <Link
-                  to="/imports"
+                  to="/imports?from=onboarding"
                   className="mt-4 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-4 py-2 text-xs font-semibold text-ink hover:bg-slate-50"
                 >
                   <Upload className="h-3.5 w-3.5" />
-                  Open CSV Import Wizard
+                  Open Spreadsheet Importer
                 </Link>
               </div>
 
@@ -367,7 +384,7 @@ export function OnboardingPage() {
                     ) : null}
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
-                    Seeds 6 clients and 12 invoices across all aging buckets (including partial payments &amp; a dispute). Hard-blocked from real emails and removable in one click.
+                    Seeds 6 clients and 12 invoices across all aging buckets (including partial payments &amp; a dispute). Hard-blocked from real emails and removable anytime.
                   </p>
                 </div>
 
@@ -421,19 +438,19 @@ export function OnboardingPage() {
           <div className="space-y-5">
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-semibold text-ink">
-                3. Smart B2B Collection Cadence
-              </h2>
+                <h2 className="text-base font-semibold text-ink">
+                  3. Smart B2B Collection Cadence
+                </h2>
 
-              <Link
-                to="/collections/rules"
-                className="text-xs font-medium text-brand-600 hover:text-brand-700"
-              >
-                Customize stages →
-              </Link>
+                <Link
+                  to="/collections/rules"
+                  className="text-xs font-medium text-brand-600 hover:text-brand-700"
+                >
+                  Customize stages →
+                </Link>
               </div>
               <p className="mt-1 text-sm text-ink-muted">
-                Every workspace starts with a conservative, human-approved schedule. Messages automatically halt the second an invoice is paid, disputed, or covered by an active promise.
+                Every workspace starts with a conservative, human-approved schedule. Reminders automatically pause the moment an invoice is paid, disputed, or covered by a promise-to-pay.
               </p>
             </div>
             <div className="overflow-x-auto rounded-lg border border-line">
@@ -441,9 +458,9 @@ export function OnboardingPage() {
                 <thead className="bg-canvas text-xs font-semibold uppercase tracking-wide text-ink-muted">
                   <tr>
                     <th className="px-4 py-2.5">Timing</th>
-                    <th className="px-4 py-2.5">Action</th>
+                    <th className="px-4 py-2.5">Stage</th>
                     <th className="px-4 py-2.5">Tone</th>
-                    <th className="px-4 py-2.5">Guardrail</th>
+                    <th className="px-4 py-2.5">Safety Guardrail</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line bg-surface">
@@ -462,7 +479,7 @@ export function OnboardingPage() {
                       </td>
 
                       <td className="whitespace-nowrap px-4 py-2.5 text-xs font-medium text-emerald-700">
-                        {rule.requires_approval ? 'Human approval' : 'Direct'}
+                        {rule.requires_approval ? 'Human approval required' : 'Direct'}
                       </td>
                     </tr>
                   ))}
@@ -502,9 +519,13 @@ export function OnboardingPage() {
         {activeStep === 'first_approval' ? (
           <div className="space-y-5">
             <div>
-              <h2 className="text-base font-semibold text-ink">4. How the Approval Queue Protects Client Relationships</h2>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Zero-Auto-Send Guarantee
+              </span>
+              <h2 className="mt-2 text-base font-semibold text-ink">4. How Your AI Approval Inbox Works</h2>
               <p className="mt-1 text-sm text-ink-muted">
-                RemitWard prepares context-aware follow-ups, but nothing leaves your account without your 1-click sign-off—and every financial calculation stays strictly deterministic.
+                RemitWard scans due dates and drafts tailored follow-ups using verified ledger figures—but nothing leaves your account until a human clicks <strong>Approve &amp; Send</strong>.
               </p>
             </div>
 
@@ -525,31 +546,32 @@ export function OnboardingPage() {
                 </div>
               </div>
               <p className="mt-3 text-xs leading-relaxed text-ink-muted">
-                From the live queue, you can <strong>Approve &amp; Send</strong>, click <strong>Already Paid / Skip</strong> to reconcile instantly, or <strong>Flag Dispute</strong> to freeze all automated nudges immediately.
+                Inside the Approval Inbox, every queued reminder lets you <strong>Generate AI Draft</strong>, <strong>Edit Copy</strong> inline, <strong>Regenerate</strong> with a fresh tone, <strong>Skip Task</strong> with a note, or <strong>Approve &amp; Send</strong> when ready.
               </p>
               <div className="mt-3 flex items-center gap-2 text-xs font-medium text-emerald-700">
                 <ShieldCheck className="h-4 w-4 shrink-0" />
-                <span>Every approval, edit, and suppression is logged in your immutable Audit Trail.</span>
+                <span>Every approval, edit, and suppression is recorded in your immutable Audit Trail.</span>
               </div>
             </div>
 
             <div className="flex flex-wrap justify-end gap-3 pt-2">
-              <Link
-                to="/queue"
-                className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-slate-50"
-              >
-                Open Live Approval Inbox
-              </Link>
               <button
                 type="button"
                 disabled={stepMutation.isPending}
-                onClick={() => stepMutation.mutate({ step: 'completed', action: 'complete' })}
-                className="inline-flex min-h-11 items-center gap-2 rounded-md bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
+                onClick={() => handleFinishOnboarding('/dashboard?welcome=1')}
+                className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-slate-50 disabled:opacity-60"
               >
-                Finish Setup &amp; Open Command Center
+                Finish &amp; Open Command Center
+              </button>
+              <button
+                type="button"
+                disabled={stepMutation.isPending}
+                onClick={() => handleFinishOnboarding('/queue?welcome=1')}
+                className="inline-flex min-h-11 items-center gap-2 rounded-md bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+              >
+                {stepMutation.isPending ? 'Finishing setup…' : 'Finish & Open AI Approval Inbox'}
                 <CheckCircle2 className="h-4 w-4" />
               </button>
-              
             </div>
           </div>
         ) : null}

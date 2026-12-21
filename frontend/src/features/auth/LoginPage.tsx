@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, ArrowLeft } from 'lucide-react';
 import { getApiErrorMessage } from '../../api/errors';
 import { useAuth } from './authContext';
 import axios from 'axios';
@@ -25,34 +25,45 @@ export function LoginPage() {
     try {
       await login(email, password);
       navigate('/dashboard');
-      } catch (err) {
-
-        if (
-          axios.isAxiosError(err) &&
-          err.response?.status === 403 &&
-          err.response?.data?.code === 'password_reset_required'
-        ) {
-          navigate(
-            `/forgot-password?forced=1&email=${encodeURIComponent(email.trim())}`,
-            {
-              replace: true,
-            }
-          );
-          return;
-        }
-
-        setError(getApiErrorMessage(err, 'Invalid email or password.'));
-      } finally {
-        setSubmitting(false);
+    } catch (err) {
+      if (
+        axios.isAxiosError(err) &&
+        err.response?.status === 403 &&
+        err.response?.data?.code === 'password_reset_required'
+      ) {
+        navigate(
+          `/forgot-password?forced=1&email=${encodeURIComponent(email.trim())}`,
+          {
+            replace: true,
+          }
+        );
+        return;
       }
+
+      setError(getApiErrorMessage(err, 'Invalid email or password.'));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <div className="flex min-h-screen flex-col justify-center bg-canvas px-4 py-10 sm:px-6">
-      <SeoHead noIndex title="Sign In"/>
+      <SeoHead noIndex title="Sign In" />
       <div className="mx-auto w-full max-w-md">
+        <div className="mb-4 flex justify-start">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted transition-colors hover:text-ink"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to Home
+          </Link>
+        </div>
+
         <div className="mb-6 flex flex-col items-center justify-center gap-2 text-center">
-          <BrandLogo showWordmark size="lg" />
+          <Link to="/" aria-label="RemitWard Home" className="inline-flex items-center">
+            <BrandLogo showWordmark size="lg" />
+          </Link>
         </div>
 
         <div className="rounded-xl border border-line bg-surface p-6 shadow-xs sm:p-8">
@@ -93,12 +104,14 @@ export function LoginPage() {
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                Password
-              </label>
-              <Link to="/forgot-password" className="text-xs font-semibold text-brand-600 hover:underline">
-                Forgot password?
-              </Link>
+              <div className="flex items-center justify-between">
+                <label htmlFor="password" className="block text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                  Password
+                </label>
+                <Link to="/forgot-password" className="text-xs font-semibold text-brand-600 hover:underline">
+                  Forgot password?
+                </Link>
+              </div>
               <input
                 id="password"
                 type="password"
