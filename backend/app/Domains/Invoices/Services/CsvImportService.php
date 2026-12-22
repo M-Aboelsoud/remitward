@@ -23,11 +23,15 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use SimpleXMLElement;
 use Throwable;
+use ZipArchive;
 
 final class CsvImportService
 {
     public const int MAX_ROWS_PER_BATCH = 2000;
+
+    private const int INSERT_CHUNK_SIZE = 250;
 
     /**
      * Canonical target fields supported by the column mapper.
@@ -35,15 +39,87 @@ final class CsvImportService
      * @var array<string, list<string>>
      */
     private const array HEADER_SYNONYMS = [
-        'invoice_number' => ['invoice_number', 'invoice_no', 'invoice #', 'invoice', 'inv_no', 'inv_number', 'number'],
-        'customer_name' => ['customer_name', 'customer', 'company_name', 'company', 'client', 'client_name', 'account'],
-        'customer_email' => ['customer_email', 'email', 'billing_email', 'contact_email', 'client_email'],
-        'issue_date' => ['issue_date', 'invoice_date', 'date', 'issued_at', 'issued'],
-        'due_date' => ['due_date', 'due', 'payment_due', 'maturity_date'],
-        'total_amount' => ['total_amount', 'amount', 'total', 'balance', 'invoice_amount', 'grand_total'],
-        'currency' => ['currency', 'curr', 'ccy'],
-        'external_reference' => ['external_reference', 'po_number', 'po', 'reference', 'ref'],
-        'description' => ['description', 'memo', 'notes', 'line_summary'],
+        'invoice_number' => [
+            'invoice_number',
+            'invoice_no',
+            'invoice #',
+            'invoice_id',
+            'invoice',
+            'inv_no',
+            'inv_number',
+            'inv #',
+            'inv',
+            'bill_no',
+            'document_number',
+            'doc_no',
+            'number',
+            'no',
+        ],
+        'customer_name' => [
+            'customer_name',
+            'customer',
+            'company_name',
+            'company',
+            'client',
+            'client_name',
+            'account',
+            'account_name',
+            'organization',
+            'debtor',
+            'bill_to',
+            'billed_to',
+            'payer',
+            'name',
+        ],
+        'customer_email' => [
+            'customer_email',
+            'email',
+            'billing_email',
+            'contact_email',
+            'client_email',
+            'e_mail',
+            'mail',
+            'ap_email',
+            'accounts_payable_email',
+            'recipient_email',
+        ],
+        'issue_date' => [
+            'issue_date',
+            'invoice_date',
+            'date',
+            'issued_at',
+            'issued',
+            'created_date',
+            'bill_date',
+            'doc_date',
+        ],
+        'due_date' => [
+            'due_date',
+            'due',
+            'payment_due',
+            'payment_due_date',
+            'maturity_date',
+            'pay_by',
+            'deadline',
+        ],
+        'total_amount' => [
+            'total_amount',
+            'amount',
+            'total',
+            'balance',
+            'balance_due',
+            'amount_due',
+            'open_balance',
+            'outstanding',
+            'invoice_amount',
+            'grand_total',
+            'sum',
+            'price',
+            'value',
+        ],
+        'currency' => ['currency', 'curr', 'ccy', 'currency_code'],
+        'external_reference' => ['external_reference', 'po_number', 'po', 'po #', 'purchase_order', 'reference', 'ref', 'ref #', 'order_number'],
+        'description' => ['description', 'memo', 'notes', 'line_summary', 'summary', 'item', 'items', 'service', 'details'],
     ];
 
     public function __construct(
@@ -52,7 +128,7 @@ final class CsvImportService
     ) {}
 
     /**
-     * Store uploaded CSV privately, inspect headers + sample rows, and suggest mappings.
+     * Store uploaded CSV or Excel (.xlsx) privately, inspect headers + sample rows, and suggest mappings.
      *
      * @return array{batch: ImportBatch, headers: list<string>, sample_rows: list<array<string, string>>, suggested_mapping: array<string, string|null>}
      */
@@ -63,23 +139,30 @@ final class CsvImportService
         $relativePath = "imports/org_{$organization->id}/{$storedName}";
 
         $content = $file->get();
-        Storage::disk('local')->put($relativePath, $content);
+        $isXlsx = strtolower($file->getClientOriginalExtension()) === 'xlsx'
+            || str_starts_with($content, "PK\x03\x04");
 
-        $parsed = $this->readCsv($relativePath);
+        if ($isXlsx) {
+            $parsed = $this->readXlsxContent($content);
+            Storage::disk('local')->put($relativePath, $this->serializeNormalizedCsv($parsed['headers'], $parsed['rows']));
+        } else {
+            Storage::disk('local')->put($relativePath, $content);
+            $parsed = $this->readCsv($relativePath);
+        }
 
         if ($parsed['headers'] === []) {
             Storage::disk('local')->delete($relativePath);
-            throw new DomainException('The uploaded CSV file does not contain a readable header row.');
+            throw new DomainException('The uploaded spreadsheet does not contain a readable header row.');
         }
 
         if (count($parsed['rows']) === 0) {
             Storage::disk('local')->delete($relativePath);
-            throw new DomainException('The uploaded CSV file contains headers but zero data rows.');
+            throw new DomainException('The uploaded spreadsheet contains headers but zero data rows.');
         }
 
         if (count($parsed['rows']) > self::MAX_ROWS_PER_BATCH) {
             Storage::disk('local')->delete($relativePath);
-            throw new DomainException('CSV exceeds maximum of '.self::MAX_ROWS_PER_BATCH.' rows per batch.');
+            throw new DomainException('Spreadsheet exceeds maximum of '.self::MAX_ROWS_PER_BATCH.' rows per batch.');
         }
 
         $suggestedMapping = $this->suggestMapping($parsed['headers']);
@@ -196,7 +279,8 @@ final class CsvImportService
                 $customerCache[strtolower(trim($existing->company_name))] = $existing;
             }
 
-            $createdCount = 0;
+            $now = now();
+            $invoiceRowsToInsert = [];
 
             foreach ($validRows as $row) {
                 $companyKey = strtolower($row['customer_name']);
@@ -217,7 +301,7 @@ final class CsvImportService
                 $dueDate = Carbon::parse($row['due_date'])->startOfDay();
                 $status = $dueDate->lessThan($todayLocal) ? InvoiceStatus::Overdue : InvoiceStatus::Open;
 
-                Invoice::query()->create([
+                $invoiceRowsToInsert[] = [
                     'organization_id' => $organization->id,
                     'customer_id' => $customer->id,
                     'import_batch_id' => $batch->id,
@@ -229,14 +313,20 @@ final class CsvImportService
                     'total_amount' => $row['total_amount'],
                     'paid_amount' => '0.0000',
                     'outstanding_amount' => $row['total_amount'],
-                    'status' => $status,
+                    'status' => $status->value,
                     'is_sample' => false,
                     'description' => $row['description'],
-                    'source' => InvoiceSource::Csv,
-                ]);
-
-                $createdCount++;
+                    'source' => InvoiceSource::Csv->value,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
             }
+
+            foreach (array_chunk($invoiceRowsToInsert, self::INSERT_CHUNK_SIZE) as $chunk) {
+                Invoice::query()->insert($chunk);
+            }
+
+            $createdCount = count($invoiceRowsToInsert);
 
             $batch->imported_rows = $createdCount;
             $batch->skipped_rows = count($evaluation['skipped_rows']);
@@ -411,7 +501,7 @@ final class CsvImportService
             if (isset($existingNumbers[$normalizedNumber]) || isset($seenInFile[$normalizedNumber])) {
                 $reason = isset($existingNumbers[$normalizedNumber])
                     ? "Invoice '{$invoiceNumber}' already exists in workspace (skipped)."
-                    : "Duplicate invoice '{$invoiceNumber}' within uploaded CSV (skipped).";
+                    : "Duplicate invoice '{$invoiceNumber}' within uploaded file (skipped).";
 
                 $issue = ['row' => $rowNumber, 'type' => 'skipped', 'field' => 'invoice_number', 'message' => $reason];
                 $skippedRows[] = $issue;
@@ -520,29 +610,267 @@ final class CsvImportService
     }
 
     /**
+     * Parse an Excel .xlsx archive natively without external packages.
+     *
+     * @return array{headers: list<string>, rows: list<array<string, string>>}
+     */
+    private function readXlsxContent(string $binaryContent): array
+    {
+        if (! class_exists(ZipArchive::class)) {
+            throw new DomainException('Excel (.xlsx) support requires the PHP zip extension. Please upload a .csv file.');
+        }
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'rw_xlsx_');
+
+        if ($tmpFile === false) {
+            throw new DomainException('Unable to allocate temporary storage for Excel workbook.');
+        }
+
+        file_put_contents($tmpFile, $binaryContent);
+        $zip = new ZipArchive;
+
+        if ($zip->open($tmpFile) !== true) {
+            @unlink($tmpFile);
+            throw new DomainException('Unable to read Excel (.xlsx) workbook. Ensure the file is not password-protected or corrupted.');
+        }
+
+        try {
+            $sharedStrings = [];
+            $sharedXmlRaw = $zip->getFromName('xl/sharedStrings.xml');
+
+            if (is_string($sharedXmlRaw)) {
+                $sharedXml = @simplexml_load_string($sharedXmlRaw);
+
+                if ($sharedXml instanceof SimpleXMLElement) {
+                    $sharedXml->registerXPathNamespace('s', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+                    $siNodes = $sharedXml->xpath('//s:si') ?: [];
+
+                    foreach ($siNodes as $si) {
+                        $si->registerXPathNamespace('s', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+                        $textNodes = $si->xpath('.//s:t') ?: [];
+                        $buffer = '';
+
+                        foreach ($textNodes as $t) {
+                            $buffer .= (string) $t;
+                        }
+
+                        $sharedStrings[] = $buffer;
+                    }
+                }
+            }
+
+            $sheetNames = [];
+
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $entryName = $zip->getNameIndex($i);
+
+                if (is_string($entryName) && preg_match('#^xl/worksheets/sheet\d+\.xml$#', $entryName)) {
+                    $sheetNames[] = $entryName;
+                }
+            }
+
+            natsort($sheetNames);
+
+            if ($sheetNames === []) {
+                throw new DomainException('The Excel workbook contains no readable worksheets.');
+            }
+
+            $matrix = [];
+
+            foreach ($sheetNames as $sheetPath) {
+                $sheetRaw = $zip->getFromName($sheetPath);
+
+                if (! is_string($sheetRaw)) {
+                    continue;
+                }
+
+                $sheetXml = @simplexml_load_string($sheetRaw);
+
+                if (! $sheetXml instanceof SimpleXMLElement) {
+                    continue;
+                }
+
+                $sheetXml->registerXPathNamespace('s', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+                $rowNodes = $sheetXml->xpath('//s:sheetData/s:row') ?: [];
+
+                foreach ($rowNodes as $rowNode) {
+                    $rowNode->registerXPathNamespace('s', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+                    $cellNodes = $rowNode->xpath('./s:c') ?: [];
+                    $rowCells = [];
+
+                    foreach ($cellNodes as $cell) {
+                        $ref = (string) ($cell['r'] ?? '');
+                        $colIndex = $this->excelRefToColumnIndex($ref, count($rowCells));
+                        $type = (string) ($cell['t'] ?? '');
+                        $value = '';
+
+                        if ($type === 's') {
+                            $idx = (int) ((string) ($cell->v ?? -1));
+                            $value = $sharedStrings[$idx] ?? '';
+                        } elseif ($type === 'inlineStr') {
+                            $cell->registerXPathNamespace('s', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+                            $inlineNodes = $cell->xpath('.//s:t') ?: [];
+
+                            foreach ($inlineNodes as $t) {
+                                $value .= (string) $t;
+                            }
+                        } else {
+                            $value = (string) ($cell->v ?? '');
+                        }
+
+                        $rowCells[$colIndex] = trim($value);
+                    }
+
+                    if ($rowCells !== []) {
+                        $maxCol = max(array_keys($rowCells));
+                        $denseRow = [];
+
+                        for ($c = 0; $c <= $maxCol; $c++) {
+                            $denseRow[] = $rowCells[$c] ?? '';
+                        }
+
+                        if (implode('', $denseRow) !== '') {
+                            $matrix[] = $denseRow;
+                        }
+                    }
+                }
+
+                if ($matrix !== []) {
+                    break;
+                }
+            }
+
+            if ($matrix === []) {
+                return ['headers' => [], 'rows' => []];
+            }
+
+            $rawHeaders = array_shift($matrix);
+            $headers = [];
+            $seenHeaders = [];
+
+            foreach ($rawHeaders as $idx => $header) {
+                $base = trim($header) !== '' ? trim($header) : 'Column '.($idx + 1);
+                $unique = $base;
+                $suffix = 2;
+
+                while (isset($seenHeaders[strtolower($unique)])) {
+                    $unique = "{$base} ({$suffix})";
+                    $suffix++;
+                }
+
+                $seenHeaders[strtolower($unique)] = true;
+                $headers[] = $unique;
+            }
+
+            $rows = [];
+
+            foreach ($matrix as $line) {
+                $assoc = [];
+                $hasNonEmpty = false;
+
+                foreach ($headers as $idx => $headerName) {
+                    $val = trim((string) ($line[$idx] ?? ''));
+                    $assoc[$headerName] = $val;
+
+                    if ($val !== '') {
+                        $hasNonEmpty = true;
+                    }
+                }
+
+                if ($hasNonEmpty) {
+                    $rows[] = $assoc;
+                }
+            }
+
+            return ['headers' => $headers, 'rows' => $rows];
+        } finally {
+            $zip->close();
+            @unlink($tmpFile);
+        }
+    }
+
+    private function excelRefToColumnIndex(string $cellRef, int $fallback): int
+    {
+        if (! preg_match('/^([A-Z]+)\d+$/i', $cellRef, $matches)) {
+            return $fallback;
+        }
+
+        $letters = strtoupper($matches[1]);
+        $index = 0;
+
+        for ($i = 0, $len = strlen($letters); $i < $len; $i++) {
+            $index = ($index * 26) + (ord($letters[$i]) - ord('A') + 1);
+        }
+
+        return max(0, $index - 1);
+    }
+
+    /**
+     * @param  list<string>  $headers
+     * @param  list<array<string, string>>  $rows
+     */
+    private function serializeNormalizedCsv(array $headers, array $rows): string
+    {
+        $stream = fopen('php://temp', 'r+');
+
+        if ($stream === false) {
+            return '';
+        }
+
+        fputcsv($stream, $headers, ',', '"', '');
+
+        foreach ($rows as $row) {
+            $ordered = [];
+
+            foreach ($headers as $header) {
+                $ordered[] = $row[$header] ?? '';
+            }
+
+            fputcsv($stream, $ordered, ',', '"', '');
+        }
+
+        rewind($stream);
+        $csv = stream_get_contents($stream);
+        fclose($stream);
+
+        return is_string($csv) ? $csv : '';
+    }
+
+    /**
      * @return array{headers: list<string>, rows: list<array<string, string>>}
      */
     private function readCsv(string $relativePath): array
     {
         if (! Storage::disk('local')->exists($relativePath)) {
-            throw new DomainException('Stored CSV file could not be found.');
+            throw new DomainException('Stored spreadsheet file could not be found.');
         }
 
         $stream = Storage::disk('local')->readStream($relativePath);
 
         if ($stream === null) {
-            throw new DomainException('Unable to read stored CSV file.');
+            throw new DomainException('Unable to read stored spreadsheet file.');
         }
 
         $headers = [];
         $rows = [];
 
         try {
-            $firstRow = fgetcsv($stream, 0, ',', '"', '');
+            $firstLine = fgets($stream);
+
+            if ($firstLine === false) {
+                return ['headers' => [], 'rows' => []];
+            }
+
+            $delimiter = $this->detectCsvDelimiter($firstLine);
+            rewind($stream);
+
+            $firstRow = fgetcsv($stream, 0, $delimiter, '"', '');
 
             if (! is_array($firstRow)) {
                 return ['headers' => [], 'rows' => []];
             }
+
+            $seenHeaders = [];
 
             foreach ($firstRow as $idx => $header) {
                 $clean = trim((string) $header);
@@ -552,10 +880,20 @@ final class CsvImportService
                     $clean = (string) preg_replace('/^\xEF\xBB\xBF/', '', $clean);
                 }
 
-                $headers[] = $clean !== '' ? $clean : 'Column '.($idx + 1);
+                $base = $clean !== '' ? $clean : 'Column '.($idx + 1);
+                $unique = $base;
+                $suffix = 2;
+
+                while (isset($seenHeaders[strtolower($unique)])) {
+                    $unique = "{$base} ({$suffix})";
+                    $suffix++;
+                }
+
+                $seenHeaders[strtolower($unique)] = true;
+                $headers[] = $unique;
             }
 
-            while (($line = fgetcsv($stream, 0, ',', '"', '')) !== false) {
+            while (($line = fgetcsv($stream, 0, $delimiter, '"', '')) !== false) {
                 if ($line === [null]) {
                     continue;
                 }
@@ -581,6 +919,25 @@ final class CsvImportService
         }
 
         return ['headers' => $headers, 'rows' => $rows];
+    }
+
+    private function detectCsvDelimiter(string $headerLine): string
+    {
+        $unquoted = (string) preg_replace('/"[^"]*"/', '', $headerLine);
+        $candidates = [',', ';', "\t", '|'];
+        $best = ',';
+        $bestCount = 0;
+
+        foreach ($candidates as $candidate) {
+            $count = substr_count($unquoted, $candidate);
+
+            if ($count > $bestCount) {
+                $bestCount = $count;
+                $best = $candidate;
+            }
+        }
+
+        return $best;
     }
 
     /**
@@ -639,6 +996,17 @@ final class CsvImportService
             return null;
         }
 
+        // Convert Excel serial date numbers (e.g., 46377 -> 2026-12-21)
+        if (is_numeric($value)) {
+            $serial = (float) $value;
+
+            if ($serial >= 20000 && $serial <= 80000) {
+                return Carbon::create(1899, 12, 30, 0, 0, 0, 'UTC')
+                    ->addDays((int) floor($serial))
+                    ->startOfDay();
+            }
+        }
+
         try {
             return Carbon::parse($value)->startOfDay();
         } catch (Throwable) {
@@ -648,12 +1016,38 @@ final class CsvImportService
 
     private function cleanNumericString(string $raw): ?string
     {
-        $stripped = trim((string) preg_replace('/[^0-9.\-]/', '', $raw));
+        $cleaned = trim((string) preg_replace('/[^0-9.,\-]/', '', $raw));
 
-        if ($stripped === '' || ! is_numeric($stripped)) {
+        if ($cleaned === '') {
             return null;
         }
 
-        return $stripped;
+        $lastComma = strrpos($cleaned, ',');
+        $lastDot = strrpos($cleaned, '.');
+
+        if ($lastComma !== false && $lastDot !== false) {
+            if ($lastComma > $lastDot) {
+                // European format: 3.450,00 -> 3450.00
+                $cleaned = str_replace('.', '', $cleaned);
+                $cleaned = str_replace(',', '.', $cleaned);
+            } else {
+                // US/UK format: 3,450.00 -> 3450.00
+                $cleaned = str_replace(',', '', $cleaned);
+            }
+        } elseif ($lastComma !== false) {
+            $decimals = strlen($cleaned) - $lastComma - 1;
+
+            if (substr_count($cleaned, ',') === 1 && $decimals >= 1 && $decimals <= 2) {
+                $cleaned = str_replace(',', '.', $cleaned);
+            } else {
+                $cleaned = str_replace(',', '', $cleaned);
+            }
+        }
+
+        if (! is_numeric($cleaned)) {
+            return null;
+        }
+
+        return $cleaned;
     }
 }

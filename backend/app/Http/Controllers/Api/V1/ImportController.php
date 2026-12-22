@@ -55,7 +55,7 @@ final class ImportController extends Controller
         }
 
         $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+            'file' => ['required', 'file', 'mimes:csv,txt,xlsx', 'max:10240'],
         ]);
 
         /** @var UploadedFile $file */
