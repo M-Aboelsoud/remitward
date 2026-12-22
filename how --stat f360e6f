@@ -1,0 +1,305 @@
+[33mcommit eaa5e87c5b942287af07f4e6c929c1e9e7349958[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m
+Merge: 4015aab f360e6f
+Author: Mohamed Aboelsoud <56252680+M-Aboelsoud@users.noreply.github.com>
+Date:   Mon Dec 21 20:22:11 2026 +0300
+
+    Merge pull request #18 from M-Aboelsoud/fix/prelaunch-imports-and-ux
+    
+    feat(prelaunch): add native Excel imports, chunked bulk commits, guid…
+
+[33mcommit f360e6f72a54c8a1952f584f4581d091d50cfa0b[m[33m ([m[1;31morigin/fix/prelaunch-imports-and-ux[m[33m)[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Mon Dec 21 20:19:26 2026 +0300
+
+    feat(prelaunch): add native Excel imports, chunked bulk commits, guided onboarding trail, and auth home links
+
+[33mcommit 4015aabd5d731b73267c5a446105659614f6e99c[m
+Merge: 6134cc4 5f7fe9d
+Author: Mohamed Aboelsoud <56252680+M-Aboelsoud@users.noreply.github.com>
+Date:   Sat Dec 19 14:22:06 2026 +0300
+
+    Merge pull request #17 from M-Aboelsoud/fix/remitward-config
+    
+    chore: update default Gemini model to gemini-3.5-flash-lite
+
+[33mcommit 5f7fe9d824c522d7223f9adf414af56c38611e86[m[33m ([m[1;31morigin/fix/remitward-config[m[33m)[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Sat Dec 19 14:18:11 2026 +0300
+
+    chore: update default Gemini model to gemini-3.5-flash-lite
+
+[33mcommit 6134cc44b964a7f8a7283139e534e092742842e3[m
+Merge: ecb6339 281429d
+Author: Mohamed Aboelsoud <56252680+M-Aboelsoud@users.noreply.github.com>
+Date:   Thu Dec 17 13:57:49 2026 +0300
+
+    Merge pull request #16 from M-Aboelsoud/fix/mysql-backup-permissions
+    
+    fix: avoid MySQL tablespace privilege requirement
+
+[33mcommit 281429d7d0b74393291bca3dea6ce07f963a9d9a[m[33m ([m[1;31morigin/fix/mysql-backup-permissions[m[33m)[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Thu Dec 17 13:56:16 2026 +0300
+
+    fix: avoid MySQL tablespace privilege requirement
+
+[33mcommit ecb6339e7340b50180e42a55dfd1d88ec19aa172[m
+Merge: 060bf0f 85ee93d
+Author: Mohamed Aboelsoud <56252680+M-Aboelsoud@users.noreply.github.com>
+Date:   Thu Dec 17 13:43:02 2026 +0300
+
+    Merge pull request #15 from M-Aboelsoud/fix/login-register-logo-alignment
+    
+    fix: login/register page brand logo alignment
+
+[33mcommit 85ee93d98b6bb410219640e631b7f4040abf0462[m[33m ([m[1;31morigin/fix/login-register-logo-alignment[m[33m)[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Thu Dec 17 13:40:29 2026 +0300
+
+    fix: login/register page brand logo alignment
+
+[33mcommit 060bf0f2105ffc82f3de4ad0e19b615fc97bb16a[m
+Merge: db2216d 2d30876
+Author: Mohamed Aboelsoud <56252680+M-Aboelsoud@users.noreply.github.com>
+Date:   Thu Dec 17 11:01:23 2026 +0300
+
+    Merge pull request #14 from M-Aboelsoud/chore/m4-production-launch
+    
+    Chore/m4 production launch
+
+[33mcommit 2d30876976fc00937e465746c9fd29f3e7b7f24a[m[33m ([m[1;31morigin/chore/m4-production-launch[m[33m)[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Thu Dec 17 10:52:05 2026 +0300
+
+    fix: pint structure
+
+[33mcommit ace13801110a51ea2e510f1abb65bdf4e2e70c7b[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Thu Dec 17 10:48:08 2026 +0300
+
+    chore(m4): finalize production launch files and LF shell line endings
+
+[33mcommit 953744d1358111ec36ebcdcd4b1e131a483943a0[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Thu Dec 17 10:41:36 2026 +0300
+
+    chore: add frontend Apache .htaccess and DreamHost PHP 8.4/nvm deploy paths
+
+[33mcommit db2216d57faf242f1072f6929f5cc7eae6984c2b[m
+Merge: 1703faa 2a049fe
+Author: Mohamed Aboelsoud <56252680+M-Aboelsoud@users.noreply.github.com>
+Date:   Wed Dec 16 15:53:54 2026 +0300
+
+    Merge pull request #13 from M-Aboelsoud/feat/m4-brand-and-seo
+    
+    feat(m4): add custom SVG logo, favicon and OpenGraph kit, per-route S…
+
+[33mcommit 2a049fe6aaf7c7706878c9b765889153055c9484[m[33m ([m[1;31morigin/feat/m4-brand-and-seo[m[33m)[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Wed Dec 16 15:45:09 2026 +0300
+
+    feat(m4): add custom SVG logo, favicon and OpenGraph kit, per-route SEO metadata, JSON-LD, and static crawler prerendering
+
+[33mcommit 1703faa8dd96cffddea68b65c022877c5b9c9c7b[m
+Merge: d13331c b7174bd
+Author: Mohamed Aboelsoud <56252680+M-Aboelsoud@users.noreply.github.com>
+Date:   Wed Dec 16 14:42:55 2026 +0300
+
+    Merge pull request #12 from M-Aboelsoud/feat/m4-super-admin-support
+    
+    feat(m4): add founder super-admin cockpit, support ticket desk, accou…
+
+[33mcommit b7174bdd23b2bb3e1f94b2476d3ab99664f29f65[m[33m ([m[1;31morigin/feat/m4-super-admin-support[m[33m)[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Wed Dec 16 14:02:06 2026 +0300
+
+    feat(m4): add founder super-admin cockpit, support ticket desk, account recovery tools, and read-only workspace inspection
+
+[33mcommit d13331c072b3bc1e21eb60f4549d4b0b4cd99494[m
+Merge: 5e11581 7f1be63
+Author: Mohamed Aboelsoud <56252680+M-Aboelsoud@users.noreply.github.com>
+Date:   Tue Dec 15 13:44:06 2026 +0300
+
+    Merge pull request #11 from M-Aboelsoud/feat/m4-billing-and-receipts
+    
+    feat(m4): add driver-based MoR billing, private payment receipt attac…
+
+[33mcommit 7f1be63d6a11e566a17910bab60763686cf761ef[m[33m ([m[1;31morigin/feat/m4-billing-and-receipts[m[33m)[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Tue Dec 15 13:42:11 2026 +0300
+
+    fix: api.php formatting fix
+
+[33mcommit f096f1480210c9099f332367993b0410936a5fee[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Tue Dec 15 13:28:27 2026 +0300
+
+    feat(m4): add driver-based MoR billing, private payment receipt attachments, invite anti-spam limits, and workspace soft-delete
+
+[33mcommit 5e1158154d93b84f49206069161a9624bafea680[m
+Merge: 11be5d1 f28c47c
+Author: Mohamed Aboelsoud <56252680+M-Aboelsoud@users.noreply.github.com>
+Date:   Mon Dec 14 10:06:00 2026 +0300
+
+    Merge pull request #10 from M-Aboelsoud/feat/m4-auth-profiles-ux
+    
+    feat(m4): add password recovery, email verification, user profiles, p…
+
+[33mcommit f28c47c0e701957bf56ae6ac81d37fabb60cad25[m[33m ([m[1;31morigin/feat/m4-auth-profiles-ux[m[33m)[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Mon Dec 14 10:03:43 2026 +0300
+
+    feat(m4): add password recovery, email verification, user profiles, pending invite revoke, role matrix, invoice sorting, and legal compliance
+
+[33mcommit 11be5d10bae365b76798fac15ce8be5fac283d5a[m
+Merge: 6a3c761 4a9e075
+Author: Mohamed Aboelsoud <56252680+M-Aboelsoud@users.noreply.github.com>
+Date:   Thu Dec 10 14:34:12 2026 +0300
+
+    Merge pull request #9 from M-Aboelsoud/feat/public-site-and-invite-join
+    
+    feat(public): add public marketing pages, contact page, and frictionl…
+
+[33mcommit 4a9e075b5fa04362959d52aca263338e00ac7b6e[m[33m ([m[1;31morigin/feat/public-site-and-invite-join[m[33m)[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Thu Dec 10 14:09:06 2026 +0300
+
+    feat(public): add public marketing pages, contact page, and frictionless team invitation join flow
+
+[33mcommit 6a3c7617234da08afb342b7726cf1b5ee42361cc[m
+Merge: 2dced25 99dd18b
+Author: Mohamed Aboelsoud <56252680+M-Aboelsoud@users.noreply.github.com>
+Date:   Thu Dec 10 13:01:09 2026 +0300
+
+    Merge pull request #8 from M-Aboelsoud/feat/m3-polish-governance-reports
+    
+    feat(m3): add workspace branding/IBAN settings, filterable audit log,…
+
+[33mcommit 99dd18bee7c2405e55c45af89e4c7eec9f29fcc8[m[33m ([m[1;31morigin/feat/m3-polish-governance-reports[m[33m)[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Thu Dec 10 12:52:34 2026 +0300
+
+    feat(m3): add workspace branding/IBAN settings, filterable audit log, monthly reports, customer statements, and dashboard quickstart
+
+[33mcommit 2dced25789df108433dc1053de7508aedfb4db28[m
+Merge: fc29f2d b8aa20e
+Author: Mohamed Aboelsoud <56252680+M-Aboelsoud@users.noreply.github.com>
+Date:   Wed Dec 9 16:08:57 2026 +0300
+
+    Merge pull request #7 from M-Aboelsoud/feat/m3-ai-approval-dispatch
+    
+    feat(m3): add Gemini AI drafting, reply classification, Resend dispat…
+
+[33mcommit b8aa20e5c710444552232a0fe167c898ba62c1a4[m[33m ([m[1;31morigin/feat/m3-ai-approval-dispatch[m[33m)[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Wed Dec 9 16:07:21 2026 +0300
+
+    Fix AI service directory casing
+
+[33mcommit dcc1c5e837ea621c5c365f6b5a348c3b9a212318[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Wed Dec 9 15:58:05 2026 +0300
+
+    feat(m3): add Gemini AI drafting, reply classification, Resend dispatch + webhooks, and interactive Approval Inbox
+
+[33mcommit fc29f2d4a4b0d03ab7a07c83e081bca92cbef8c1[m
+Merge: 03a70f1 46fcce9
+Author: Mohamed Aboelsoud <56252680+M-Aboelsoud@users.noreply.github.com>
+Date:   Wed Dec 9 14:33:57 2026 +0300
+
+    Merge pull request #6 from M-Aboelsoud/feat/m3-collections-suppression
+    
+    feat(m3): add collection cadence rules, suppression guardrails, payme…
+
+[33mcommit 46fcce9d614f021528b53eb167a38f0081f1d7e3[m[33m ([m[1;31morigin/feat/m3-collections-suppression[m[33m)[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Wed Dec 9 14:32:02 2026 +0300
+
+    feat(m3): add collection cadence rules, suppression guardrails, payment promises, disputes, and queue UI
+
+[33mcommit 03a70f13f94d2d751d5f13599fea2fd5758dce06[m
+Merge: 34ad51a a37dd53
+Author: Mohamed Aboelsoud <56252680+M-Aboelsoud@users.noreply.github.com>
+Date:   Wed Dec 9 10:24:25 2026 +0300
+
+    Merge pull request #5 from M-Aboelsoud/feat/m2-csv-import-sandbox
+    
+    feat(m2): add smart CSV invoice importer with dry-run preview/rollbac…
+
+[33mcommit a37dd5331a06668885a54960f7fb98c27443eddb[m[33m ([m[1;31morigin/feat/m2-csv-import-sandbox[m[33m)[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Tue Dec 8 14:10:15 2026 +0300
+
+    feat(m2): add smart CSV invoice importer with dry-run preview/rollback and 1-click sample workspace sandbox
+
+[33mcommit 34ad51a67de8853dd3ac622d18ace75d894f03cf[m
+Merge: f6ea9e1 5c3d6b9
+Author: Mohamed Aboelsoud <56252680+M-Aboelsoud@users.noreply.github.com>
+Date:   Tue Dec 8 13:17:16 2026 +0300
+
+    Merge pull request #4 from M-Aboelsoud/feat/m2-financial-core
+    
+    feat(m2): add customers, invoices, append-only payment ledger, aging …
+
+[33mcommit 5c3d6b96dba1b01a116f6a2b5d5bf189102066a0[m[33m ([m[1;31morigin/feat/m2-financial-core[m[33m)[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Tue Dec 8 13:09:04 2026 +0300
+
+    feat(m2): add customers, invoices, append-only payment ledger, aging analytics, and live AR screens
+
+[33mcommit f6ea9e15f36455e22ba78d9f8ddefffdc27e1f21[m
+Merge: 4229817 659389e
+Author: Mohamed Aboelsoud <56252680+M-Aboelsoud@users.noreply.github.com>
+Date:   Mon Dec 7 13:38:22 2026 +0300
+
+    Merge pull request #3 from M-Aboelsoud/feat/m1-spa-shell-onboarding
+    
+    feat(m1): add onboarding API, CORS config, RemitWard design system, a…
+
+[33mcommit 659389ede590a680473b4dba14e10c7ca2c77e34[m[33m ([m[1;31morigin/feat/m1-spa-shell-onboarding[m[33m)[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Mon Dec 7 13:36:01 2026 +0300
+
+    feat(m1): add onboarding API, CORS config, RemitWard design system, and responsive React SPA shell
+
+[33mcommit 4229817d20176b22c46d5cced80e050447f933b3[m
+Merge: a04e1d0 d541efe
+Author: Mohamed Aboelsoud <56252680+M-Aboelsoud@users.noreply.github.com>
+Date:   Mon Dec 7 10:34:33 2026 +0300
+
+    Merge pull request #2 from M-Aboelsoud/feat/m1-tenancy-auth-rbac
+    
+    feat(tenancy): add tenant context, Sanctum auth, 4-tier RBAC middlewa…
+
+[33mcommit d541efef3e68d7d023023ca8140a59794c326edc[m[33m ([m[1;31morigin/feat/m1-tenancy-auth-rbac[m[33m)[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Mon Dec 7 10:32:14 2026 +0300
+
+    feat(tenancy): add tenant context, Sanctum auth, 4-tier RBAC middleware, team API, and entitlement overrides
+
+[33mcommit a04e1d0d7c58021fdcd328f882e784418d042af3[m
+Merge: 7a5f80b a3a96eb
+Author: Mohamed Aboelsoud <56252680+M-Aboelsoud@users.noreply.github.com>
+Date:   Mon Dec 7 10:03:13 2026 +0300
+
+    Merge pull request #1 from M-Aboelsoud/feat/m1-foundation-schema
+    
+    feat(foundation): add multi-tenant schema, 4-tier RBAC enums, billing…
+
+[33mcommit a3a96eb758d293d48cc961b02841bbea26f2b9f5[m[33m ([m[1;31morigin/feat/m1-foundation-schema[m[33m)[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Mon Dec 7 10:00:50 2026 +0300
+
+    feat(foundation): add multi-tenant schema, 4-tier RBAC enums, billing models, and plan seeder
+
+[33mcommit 7a5f80b12b20a80c8e7b9c36ee3f42922c1254b7[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Sun Dec 6 14:06:29 2026 +0300
+
+    ci: enable workflow dispatch and remove path filters
+
+[33mcommit 1d418869f6fcf51114f36ddeba11211994472ffd[m
+Author: Mohamed Aboelsoud <mohdas3@outlook.com>
+Date:   Mon Nov 30 14:00:51 2026 +0300
+
+    chore: scaffold laravel-react monorepo, CI workflows, and architecture blueprint
