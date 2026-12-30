@@ -7,6 +7,7 @@ import {
   Lock,
   MailCheck,
   PauseCircle,
+  Play,
   Scale,
   Send,
   ShieldAlert,
@@ -17,11 +18,25 @@ import {
 import { useAuth } from '../auth/authContext';
 import { SeoHead } from '../../components/seo/SeoHead';
 import { ORGANIZATION_JSON_LD, SOFTWARE_APPLICATION_JSON_LD } from '../../config/seo';
+import { DemoVideoFacade } from './DemoVideoFacade';
+
+const DEMO_VIDEO_JSON_LD: Record<string, unknown> = {
+  '@context': 'https://schema.org',
+  '@type': 'VideoObject',
+  name: 'RemitWard in 90 Seconds — AI-Powered B2B Accounts Receivable (Zero Auto-Send)',
+  description:
+    'See how RemitWard turns any Excel (.xlsx) or CSV aging report into a verified receivables ledger and a human-approved AI follow-up workflow in under 90 seconds.',
+  thumbnailUrl: 'https://i.ytimg.com/vi/bZo6OrXzJj8/maxresdefault.jpg',
+  uploadDate: '2026-12-28T00:00:00Z',
+  duration: 'PT1M26S',
+  embedUrl: 'https://www.youtube-nocookie.com/embed/bZo6OrXzJj8',
+  contentUrl: 'https://www.youtube.com/watch?v=bZo6OrXzJj8',
+};
 
 const WORKFLOW_STEPS = [
   {
     step: '01',
-    title: 'Import CSVs or Explore the Live Sandbox',
+    title: 'Import Excel (.xlsx) or CSVs — or Try the Sandbox',
     description:
       'Upload exports from any accounting tool or ERP with automatic column mapping, dry-run validation, and atomic rollback—or explore 12 sample invoices in one click.',
     icon: FileSpreadsheet,
@@ -75,7 +90,7 @@ const COMPARISON_ROWS = [
     spreadsheets: false,
   },
   {
-    feature: '2-minute CSV onboarding without ERP lock-in',
+    feature: '2-minute Excel & CSV onboarding without ERP lock-in',
     remitward: true,
     accountingTools: false,
     spreadsheets: true,
@@ -92,7 +107,11 @@ export function LandingPage() {
         title="B2B Accounts Receivable & Human-Approved Collections"
         description="Collect overdue B2B invoices faster with human-approved AI follow-ups, exact decimal payment ledgers, dispute & promise guardrails, and immutable audit logs."
         canonicalPath="/"
-        structuredData={[SOFTWARE_APPLICATION_JSON_LD, ORGANIZATION_JSON_LD]}
+        structuredData={[
+          SOFTWARE_APPLICATION_JSON_LD,
+          ORGANIZATION_JSON_LD,
+          DEMO_VIDEO_JSON_LD,
+        ]}
       />
       {/* Hero Section */}
       <section className="border-b border-line bg-surface">
@@ -111,7 +130,7 @@ export function LandingPage() {
               RemitWard combines a deterministic decimal receivables ledger, automatic suppression guardrails, and Gemini-drafted follow-ups that wait for your 1-click sign-off before sending.
             </p>
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <Link
                 to={isSignedIn ? '/dashboard' : '/register'}
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-brand-600 px-6 py-3 text-sm font-semibold text-white shadow-xs hover:bg-brand-700"
@@ -119,11 +138,18 @@ export function LandingPage() {
                 {isSignedIn ? 'Open Your Command Center' : 'Start Free Workspace'}
                 <ArrowRight className="h-4 w-4" />
               </Link>
+              <a
+                href="#demo"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-line bg-canvas px-5 py-3 text-sm font-semibold text-ink hover:bg-slate-100"
+              >
+                <Play className="h-4 w-4 text-brand-600" />
+                Watch 90s Demo
+              </a>
               <Link
                 to="/pricing"
-                className="inline-flex min-h-12 items-center justify-center rounded-lg border border-line bg-canvas px-6 py-3 text-sm font-semibold text-ink hover:bg-slate-100"
+                className="inline-flex min-h-12 items-center justify-center px-2 py-3 text-sm font-semibold text-ink-muted hover:text-ink"
               >
-                Compare Plans
+                Compare Plans →
               </Link>
             </div>
 
@@ -239,8 +265,27 @@ export function LandingPage() {
         </div>
       </section>
 
+      {/* 90-Second Product Walkthrough Video (Zero-Overhead Click-to-Play Facade) */}
+      <section id="demo" className="scroll-mt-16 border-b border-line bg-canvas py-14 lg:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto mb-8 max-w-2xl text-center">
+            <span className="text-xs font-semibold uppercase tracking-wider text-brand-700">
+              See RemitWard in Action
+            </span>
+            <h2 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+              From raw Excel sheet to human-approved follow-up in 90 seconds
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted sm:text-base">
+              Watch how custom columns auto-map, deterministic aging buckets update, and Gemini drafts wait for your 1-click sign-off—with zero automatic emails.
+            </p>
+          </div>
+
+          <DemoVideoFacade />
+        </div>
+      </section>
+
       {/* Core Pillars Strip */}
-      <section className="border-b border-line bg-canvas py-10">
+      <section className="border-b border-line bg-surface py-10">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 sm:grid-cols-2 lg:grid-cols-4 sm:px-6 lg:px-8">
           {[
             {
@@ -264,7 +309,7 @@ export function LandingPage() {
               detail: 'Every ledger reversal, role change, and email send is recorded with Before/After diffs.',
             },
           ].map((item) => (
-            <div key={item.title} className="rounded-xl border border-line bg-surface p-5 shadow-2xs">
+            <div key={item.title} className="rounded-xl border border-line bg-canvas p-5 shadow-2xs">
               <div className="font-financial text-xs font-bold uppercase tracking-wide text-brand-700">
                 {item.metric}
               </div>
@@ -276,14 +321,14 @@ export function LandingPage() {
       </section>
 
       {/* 4-Step Workflow Section */}
-      <section id="workflow" className="border-b border-line bg-surface py-16 lg:py-20">
+      <section id="workflow" className="border-b border-line bg-canvas py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <span className="text-xs font-semibold uppercase tracking-wider text-brand-700">
               End-to-End Collections Workflow
             </span>
             <h2 className="mt-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-              From raw CSV export to reconciled cash in four controlled steps
+              From raw Excel or CSV export to reconciled cash in four controlled steps
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted sm:text-base">
               Built for agencies, consultancies, and B2B suppliers that want disciplined cash collection without turning finance into a full-time chasing job.
@@ -296,7 +341,7 @@ export function LandingPage() {
               return (
                 <div
                   key={item.step}
-                  className="flex flex-col justify-between rounded-xl border border-line bg-canvas p-5"
+                  className="flex flex-col justify-between rounded-xl border border-line bg-surface p-5"
                 >
                   <div>
                     <div className="flex items-center justify-between">
@@ -318,7 +363,7 @@ export function LandingPage() {
       </section>
 
       {/* Why RemitWard Comparison */}
-      <section className="border-b border-line bg-canvas py-16 lg:py-20">
+      <section className="border-b border-line bg-surface py-16 lg:py-20">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <span className="text-xs font-semibold uppercase tracking-wider text-brand-700">
@@ -375,9 +420,9 @@ export function LandingPage() {
       </section>
 
       {/* Bottom Conversion Banner */}
-      <section className="bg-surface py-16">
+      <section className="bg-canvas py-16">
         <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1 text-xs font-medium text-ink-muted">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-muted">
             <Lock className="h-3.5 w-3.5 text-brand-600" />
             Multi-tenant isolation · 4-tier RBAC · Printable Customer Statements
           </div>
@@ -385,7 +430,7 @@ export function LandingPage() {
             Ready to bring discipline to your accounts receivable?
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-ink-muted sm:text-base">
-            Create your free workspace in under two minutes, load the 12-invoice sandbox to test the approval loop, or import your live receivables CSV immediately.
+            Create your free workspace in under two minutes, load the 12-invoice sandbox to test the approval loop, or import your live Excel or CSV receivables immediately.
           </p>
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
             <Link
@@ -397,7 +442,7 @@ export function LandingPage() {
             </Link>
             <Link
               to="/security"
-              className="inline-flex min-h-12 items-center justify-center rounded-lg border border-line bg-canvas px-6 py-3 text-sm font-semibold text-ink hover:bg-slate-100"
+              className="inline-flex min-h-12 items-center justify-center rounded-lg border border-line bg-surface px-6 py-3 text-sm font-semibold text-ink hover:bg-slate-100"
             >
               Inspect Security Architecture
             </Link>
