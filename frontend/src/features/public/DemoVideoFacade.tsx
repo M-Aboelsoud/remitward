@@ -54,7 +54,7 @@ export function DemoVideoFacade() {
                     setPosterUrl(`https://i.ytimg.com/vi/${VIDEO_ID}/hqdefault.jpg`);
                   }
                 }}
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
               />
 
               {/* Subtle cinematic scrim for legibility */}
@@ -76,7 +76,7 @@ export function DemoVideoFacade() {
               </div>
 
               {/* Center play trigger */}
-              <div className="relative z-10 flex flex-col items-center gap-3">
+              <div className="relative z-10 flex flex-col items-center gap-3 px-4 text-center">
                 <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg ring-8 ring-brand-600/25 transition-all duration-200 group-hover:scale-105 group-hover:bg-brand-700 sm:h-20 sm:w-20">
                   <Play className="ml-1 h-7 w-7 fill-current sm:h-8 sm:w-8" />
                 </span>
